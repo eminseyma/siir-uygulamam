@@ -203,7 +203,7 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .stage-ground::before{content:"";position:absolute;left:9%;top:10px;width:5px;height:5px;background:#fff;box-shadow:58px 12px 0 #ffd0e0,132px 4px 0 #fff,196px 16px 0 #ffd0e0,251px 6px 0 #fff,300px 14px 0 #ffd0e0,372px 8px 0 #fff,430px 15px 0 #ffd0e0}
 .stage-host{position:absolute;left:0;right:0;bottom:14px;height:176px;pointer-events:none}
 /* ---- oda dekoru ---- */
-.stage{--wall1:#ffd6e6;--wall2:#ffeaf3;--floorA:#e9bd8e;--floorB:#c99869;--base:#fff7fb;--baseLine:#e5b5c9;--frame:#c97a99;--ink:#4a2740}
+.stage{--wall1:#ffd6e6;--wall2:#ffeaf3;--floorA:#e9bd8e;--floorB:#c99869;--base:#fff7fb;--baseLine:#e5b5c9;--frame:#c97a99}
 .stage.night{--wall1:#3b2a63;--wall2:#2a2048;--floorA:#6e4c63;--floorB:#4f3447;--base:#4a3a6b;--baseLine:#38295a}
 .rm{position:absolute;pointer-events:none}
 .rm-wall{inset:0 0 90px 0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 14px,rgba(255,255,255,0) 14px 28px),linear-gradient(180deg,var(--wall1),var(--wall2))}
@@ -212,10 +212,10 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .stage.night .rm-lights circle{filter:drop-shadow(0 0 4px #ffd36b)}
 .rm-clock{left:16px;top:38px;width:46px;height:46px;border-radius:50%;background:#fff7fb;border:3px solid var(--frame);box-sizing:border-box}
 .rm-clock svg{position:absolute;left:0;top:0}
-.rm-shelf{left:18px;top:122px;width:96px;height:8px;background:#c98f6a;border-radius:3px}
+.rm-shelf{left:8px;top:122px;width:66px;height:8px;background:#c98f6a;border-radius:3px}
 .rm-photo{position:absolute;top:-34px;width:28px;height:30px;background:#fff;border:3px solid var(--frame);box-sizing:border-box;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#7a3a55}
-.rm-plant{position:absolute;right:6px;top:-18px;width:16px;height:18px;background:#7cc08a;border:2px solid #4f8f60;box-sizing:border-box;border-radius:3px 3px 0 0}
-.rm-win{left:50%;margin-left:-56px;top:42px;width:112px;height:122px;border:4px solid var(--frame);box-sizing:border-box;border-radius:6px 6px 0 0;overflow:hidden;background:linear-gradient(180deg,#bfe6ff,#eaf7ff)}
+.rm-plant{position:absolute;right:0;top:-18px;width:16px;height:18px;background:#7cc08a;border:2px solid #4f8f60;box-sizing:border-box;border-radius:3px 3px 0 0}
+.rm-win{left:90px;top:42px;width:100px;height:122px;border:4px solid var(--frame);box-sizing:border-box;border-radius:6px 6px 0 0;overflow:hidden;background:linear-gradient(180deg,#bfe6ff,#eaf7ff)}
 .rm-win i{position:absolute;display:none}
 .rm-win .cross-v{display:block;left:50%;top:0;width:4px;height:100%;margin-left:-2px;background:var(--frame)}
 .rm-win .cross-h{display:block;left:0;top:50%;width:100%;height:4px;margin-top:-2px;background:var(--frame)}
@@ -237,8 +237,8 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .rm-win[data-w="rain"] .cloud,.rm-win[data-w="snow"] .cloud{display:block;background:#cfd6e4;box-shadow:12px -8px 0 -1px #cfd6e4,38px 6px 0 0 #cfd6e4}
 .rm-temp{position:absolute;right:5px;bottom:5px;padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.92);color:#7a3a55;font-size:.7rem;font-weight:800;display:none}
 .rm-curtain{top:38px;width:22px;height:130px;background:repeating-linear-gradient(90deg,#f59ab8 0 5px,#f27da4 5px 10px);border-radius:0 0 10px 10px}
-.rm-cal{right:16px;top:46px;width:82px;height:104px;padding:0;border:0;border-radius:6px;background:#fffdfb;box-shadow:0 3px 0 #d7a8bd;overflow:hidden;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;font-family:inherit;color:var(--ink);-webkit-tap-highlight-color:transparent}
-.rm-cal b.hd{width:100%;height:22px;background:#ee5f86;color:#fff;font-size:.7rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rm-cal{right:68px;top:46px;width:68px;height:104px;padding:0;border:0;border-radius:6px;background:#fffdfb;box-shadow:0 3px 0 #d7a8bd;overflow:hidden;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;font-family:inherit;color:#4a2740;-webkit-tap-highlight-color:transparent}
+.rm-cal b.hd{width:100%;height:22px;background:#ee5f86;color:#fff;font-size:.56rem;letter-spacing:-.2px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .rm-cal .n{font-size:2.3rem;font-weight:800;line-height:1;margin-top:12px}
 .rm-cal .u{font-size:.8rem;font-weight:700;color:#7a3a55;margin-top:2px}
 .rm-cal svg{margin-top:6px}
@@ -1671,8 +1671,8 @@ function roomBuild(stage, o) {
     <div class="rm rm-wall"></div><div class="rm rm-floor"></div>
     <svg class="rm rm-lights" viewBox="0 0 358 30" preserveAspectRatio="none" aria-hidden="true"><path d="M-4 6 Q 45 30 90 10 T 180 12 T 270 10 T 362 6" fill="none" stroke="#8d5a73" stroke-width="2"/><circle cx="30" cy="20" r="4" fill="#ffd36b"/><circle cx="68" cy="22" r="4" fill="#ff8fb3"/><circle cx="106" cy="17" r="4" fill="#ffd36b"/><circle cx="146" cy="20" r="4" fill="#b8a2ff"/><circle cx="186" cy="19" r="4" fill="#ffd36b"/><circle cx="226" cy="17" r="4" fill="#ff8fb3"/><circle cx="266" cy="19" r="4" fill="#ffd36b"/><circle cx="306" cy="15" r="4" fill="#b8a2ff"/></svg>
     <div class="rm rm-clock"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><line class="hh" x1="20" y1="20" x2="20" y2="10" stroke="#4a2740" stroke-width="2.5" stroke-linecap="round"/><line class="mh" x1="20" y1="20" x2="29" y2="23" stroke="#e0527d" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="#4a2740"/></svg></div>
-    <div class="rm rm-shelf"><div class="rm-photo" style="left:8px">${H.replace('CLR', '#ee5f86')}</div><div class="rm-photo" style="left:42px">E♥Ş</div><div class="rm-plant"></div></div>
-    <div class="rm rm-curtain" style="left:50%;margin-left:-66px"></div><div class="rm rm-curtain" style="left:50%;margin-left:44px"></div>
+    <div class="rm rm-shelf"><div class="rm-photo" style="left:2px">${H.replace('CLR', '#ee5f86')}</div><div class="rm-photo" style="left:32px">E♥Ş</div></div>
+    <div class="rm rm-curtain" style="left:76px"></div><div class="rm rm-curtain" style="left:184px"></div>
     <div class="rm rm-win" data-k="day" data-w="clear"><i class="sun"></i><i class="cloud"></i><i class="moon"></i><i class="star" style="left:20px;top:20px"></i><i class="star" style="left:44px;top:50px"></i><i class="star" style="left:12px;top:60px;width:3px;height:3px"></i><i class="star" style="left:82px;top:58px;width:3px;height:3px"></i><i class="drops"></i><i class="flakes"></i><i class="cross-v"></i><i class="cross-h"></i><span class="rm-temp"></span></div>
     <div class="rm rm-rug"></div>
     <div class="rm rm-lamp"><div class="rm rm-glow"></div><i></i></div>`;
