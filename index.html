@@ -269,6 +269,37 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .wardrobe:focus-visible{outline:none}
 .wd-tag{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);font-size:.7rem;font-weight:800;color:var(--rose-deep);background:var(--surface-solid);border:1.5px solid var(--line);border-radius:10px;padding:1px 7px;white-space:nowrap;pointer-events:none}
 .cgame{display:block;margin:6px auto 10px;border-radius:18px;border:1.5px solid var(--line);touch-action:none;background:#cfe8ff}
+/* ---- konum kartı ---- */
+:root{--lmA:#e6f1dd;--lmB:#eef0f4;--lmC:#f6eef2;--lmL:rgba(255,255,255,.85);--lmInk:#3d4a5c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lmA:#2b3a36;--lmB:#2c2a3d;--lmC:#33283a;--lmL:rgba(255,255,255,.09);--lmInk:#f1e6f4}}
+:root[data-theme="dark"]{--lmA:#2b3a36;--lmB:#2c2a3d;--lmC:#33283a;--lmL:rgba(255,255,255,.09);--lmInk:#f1e6f4}
+.locmap{position:relative;border-radius:26px;overflow:hidden;border:1.5px solid var(--line);min-height:232px;color:var(--lmInk);
+  background:linear-gradient(90deg,transparent calc(50% - 1.5px),var(--lmL) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px)),
+  repeating-linear-gradient(0deg,transparent 0 40px,var(--lmL) 40px 46px),repeating-linear-gradient(90deg,transparent 0 56px,var(--lmL) 56px 62px),
+  linear-gradient(135deg,var(--lmA),var(--lmB) 60%,var(--lmC))}
+.locmap .lrow{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:44px 6px 14px}
+.lside{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.lpin{position:relative;width:84px;height:84px;border-radius:50%;background:#fff;padding:5px;box-sizing:border-box;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.lpin::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;margin-left:-8px;background:#fff;transform:rotate(45deg);border-radius:3px;z-index:-1}
+.lpin .lav{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--lav);color:#fff;font-weight:800;font-size:1.8rem}
+.lpin .lav img{width:100%;height:100%;object-fit:cover}
+.lside.off .lpin{filter:grayscale(1);opacity:.7}
+.lbat{margin-top:-14px;z-index:1;display:inline-flex;align-items:center;gap:5px;background:#fff;color:#2b2b33;border-radius:12px;padding:2px 8px 2px 5px;font-size:.78rem;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.lbat .bt{position:relative;width:22px;height:11px;border:2px solid #33333b;border-radius:4px;box-sizing:content-box;padding:1px}
+.lbat .bt::after{content:"";position:absolute;right:-5px;top:2px;width:2px;height:6px;background:#33333b;border-radius:0 2px 2px 0}
+.lbat .bt i{display:block;height:100%;border-radius:2px;background:#2fcf64}
+.lbat.low .bt i{background:#e5484d}
+.lwx{margin-top:8px;font-weight:800;font-size:1.05rem;color:#f0a53a}
+.lcity{display:flex;align-items:center;gap:4px;font-weight:700;font-size:.95rem;max-width:100%}
+.lcity span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ldist{position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:800;font-size:1.35rem;text-shadow:0 1px 0 var(--lmL),0 0 8px var(--lmL);pointer-events:none}
+.larc{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.larc path{fill:none;stroke:var(--lmInk);opacity:.55;stroke-width:3;stroke-dasharray:7 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.lfoot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 12px;font-size:.74rem;font-weight:700}
+.lfoot>span:first-child{min-width:0}.lfoot>span:last-child{flex:none;white-space:nowrap}
+.lfoot .chip{font-size:.78rem}
+.lask{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 20px;text-align:center}
+.lask p{margin:0;font-weight:600;font-size:.9rem;line-height:1.45}
 .gcards{display:flex;flex-direction:column;gap:10px;margin:2px 0 4px}
 .gcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface-solid);color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gcard:active{transform:scale(.98)}
@@ -1641,6 +1672,98 @@ function gamesSheet(play) {
     card('🃏', 'Eşleştirme kartları', 'Çiftleri bul · borç yazmaz, düelloya sayılır', play.memory)), duelPanel());
 }
 
+/* ---- Konum kartı: ikimiz de kendi telefonumuzdan açıp kapatır; konum yalnızca uygulama açıkken güncellenir ---- */
+const LAPI = BAPI.replace('bunny-api', 'loc-api');
+async function lapi(action, extra = {}) {
+  const r = await fetch(LAPI, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, code, ...extra }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'hata'), { status: r.status });
+  return j;
+}
+const LOC = { d: null, pushAt: 0, err: '' };
+const locOn = () => store.get('locshare') === '1';
+const kmBetween = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dLa = t(b.lat - a.lat), dLo = t(b.lon - a.lon);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const wIcon = c => c == null ? '' : c <= 1 ? '☀️' : c === 2 ? '⛅' : c === 3 ? '☁️' : (c === 45 || c === 48) ? '🌫️' : wxKind(c) === 'snow' ? '❄️' : wxKind(c) === 'rain' ? (c >= 95 ? '⛈️' : '🌧️') : '☁️';
+function getPos() { return new Promise(res => { if (!navigator.geolocation) return res(null);
+  navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { timeout: 15000, maximumAge: 120000, enableHighAccuracy: false }); }); }
+async function cityOf(la, lo) {
+  const k = la.toFixed(2) + ',' + lo.toFixed(2);
+  try { const c = JSON.parse(store.get('loccity') || 'null'); if (c && c.k === k && c.n) return c.n; } catch (e) {}
+  const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=tr`)).json();
+  const n = (j && (j.city || j.locality || j.principalSubdivision) || '').trim();
+  if (n) store.set('loccity', JSON.stringify({ k, n }));
+  return n;
+}
+async function batteryNow() { try { if (navigator.getBattery) { const b = await navigator.getBattery(); return { level: Math.round(b.level * 100), charging: !!b.charging }; } } catch (e) {} return null; }
+async function weatherAt(la, lo) {
+  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=weather_code,temperature_2m`)).json();
+    return j && j.current ? { temp: Math.round(j.current.temperature_2m), code: Number(j.current.weather_code) } : null; } catch (e) { return null; }
+}
+async function locPush(force) {
+  if (!locOn() || !code || !role) return;
+  if (!force && Date.now() - LOC.pushAt < 3 * 60 * 1000) return;
+  LOC.pushAt = Date.now(); LOC.err = '';
+  const c = await getPos();
+  if (!c) { LOC.err = 'Konum alınamadı. Telefonun konum iznini kontrol et.'; paintLoc(); return; }
+  const la = +c.latitude.toFixed(4), lo = +c.longitude.toFixed(4);
+  const [city, bat, wx] = await Promise.all([cityOf(la, lo).catch(() => ''), batteryNow(), weatherAt(la, lo)]);
+  try { LOC.d = (await lapi('loc_set', { sharing: true, lat: la, lon: lo, city, battery: bat && bat.level, charging: bat && bat.charging, temp: wx && wx.temp, wcode: wx && wx.code })).loc; }
+  catch (e) { LOC.err = 'Şu an ulaşılamadı.'; }
+  paintLoc();
+}
+async function locPull() { if (!code || !role) return; try { LOC.d = (await lapi('loc_get')).loc; paintLoc(); } catch (e) {} }
+async function locToggle(on) {
+  if (on) {
+    store.set('locshare', '1'); LOC.err = ''; paintLoc();
+    const c = await getPos();
+    if (!c) { store.set('locshare', '0'); LOC.err = 'Konum izni verilmedi. Tarayıcı ya da telefon ayarlarından konuma izin verip tekrar dene.'; paintLoc(); return; }
+    await locPush(true);
+  } else {
+    store.set('locshare', '0');
+    try { LOC.d = (await lapi('loc_set', { sharing: false })).loc; } catch (e) {}
+    paintLoc();
+  }
+}
+function locSide(r) {
+  const d = LOC.d && LOC.d[r];
+  const live = d && d.lat != null;
+  const side = el('div', { class: 'lside' + (live ? '' : ' off') }, el('div', { class: 'lpin' }, el('div', { class: 'lav' }, photoOrInitial(r))));
+  if (!live) { side.append(el('div', { class: 'lcity' }, el('span', {}, r === role ? 'Paylaşmıyorsun' : `${nameOf(r)} paylaşmıyor`))); return side; }
+  if (d.battery != null) side.append(el('div', { class: 'lbat' + (d.battery <= 20 && !d.charging ? ' low' : '') }, el('span', { class: 'bt' }, el('i', { style: `width:${d.battery}%` })), `${d.battery}%` + (d.charging ? ' ⚡' : '')));
+  else side.append(el('div', { style: 'height:14px' }));
+  side.append(el('div', { class: 'lwx' }, d.temp != null ? `${wIcon(d.wcode)} ${d.temp}°` : ' '),
+    el('div', { class: 'lcity' }, '📍', el('span', {}, d.city || 'Konum')));
+  return side;
+}
+function paintLoc() {
+  const box = document.getElementById('locbox'); if (!box) return;
+  if (!locOn()) {
+    box.replaceChildren(el('div', { class: 'locmap' }, el('div', { class: 'lask' },
+      el('p', {}, `${nameOther()} ile birbirinizin konumunu, aranızdaki mesafeyi, havayı ve pil durumunu görün 📍`),
+      el('p', { style: 'font-size:.8rem;color:var(--muted)' }, 'Sadece sen açarsan paylaşılır, sadece ikiniz görürsünüz. İstediğin zaman kapatabilirsin. Konum uygulama açıkken güncellenir.'),
+      LOC.err ? el('p', { style: 'color:var(--rose-deep);font-size:.82rem' }, LOC.err) : '',
+      el('button', { class: 'btn', type: 'button', onclick: () => locToggle(true) }, 'Konumumu paylaş'))));
+    return;
+  }
+  const a = LOC.d && LOC.d.admin, b = LOC.d && LOC.d.reader;
+  const both = a && b && a.lat != null && b.lat != null;
+  const dist = both ? kmBetween(a, b) : null;
+  const mine = LOC.d && LOC.d[role];
+  const rel0 = mine && mine.at ? 'Son güncelleme: ' + rel(mine.at) : 'Konum alınıyor…';
+  const map = el('div', { class: 'locmap' },
+    el('div', { class: 'lrow' }, locSide('admin'), locSide('reader')),
+    both ? (() => { const w = document.createElement('div'); w.innerHTML = '<svg class="larc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 46 Q50 22 72 46"/></svg>'; return w.firstChild; })() : '',
+    both ? el('div', { class: 'ldist' }, (dist < 10 ? dist.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : Math.round(dist).toLocaleString('tr-TR')) + ' km') : '',
+    el('div', { class: 'lfoot' }, el('span', {}, LOC.err || rel0),
+      el('span', { style: 'display:flex;gap:6px' },
+        el('button', { class: 'chip', type: 'button', onclick: () => locPush(true) }, 'Yenile'),
+        el('button', { class: 'chip', type: 'button', onclick: () => locToggle(false) }, 'Durdur'))));
+  box.replaceChildren(map);
+}
+setInterval(() => { if (!document.hidden && locOn()) { locPush(false); } if (!document.hidden && document.getElementById('locbox')) locPull(); }, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('locbox')) { locPull(); locPush(false); } });
+
 /* ---- Tavşan sayfası ---- */
 function stageTap(p) {
   const mood = bunnyMood();
@@ -1875,10 +1998,11 @@ function bunnyView() {
     const r = await petIt(8500);
     if (r === null) note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); else note('');
   };
-  box.append(head, nameSlot, stage, card, el('div', { class: 'bbtns' }, feed, love, sleepBtn, gameBtn), st, kiss, info, counts,
+  box.append(head, nameSlot, stage, card, el('div', { class: 'bbtns' }, feed, love, sleepBtn, gameBtn), st, el('div', { id: 'locbox' }), kiss, info, counts,
     el('div', { class: 'row' }, el('button', { class: 'chip', type: 'button', onclick: renameSheet }, 'Adını değiştir')),
     el('p', { class: 'muted', style: 'margin:0' }, 'Yedirdiğin her yemek öpücük borcuna yazılır 💋 Parmağını üzerinde gezdirerek sevebilir, basılı tutup yatağına sürükleyerek uyutabilirsin, gardıroptan kıyafet seçebilirsin ♥ Karnı, sevgisi ve enerjisi zamanla azalır; acıkınca, sevgi isteyince ya da uykusu gelince ikimize de bildirim gider.'));
   if (!bunny) refreshBunny();
+  queueMicrotask(() => { paintLoc(); locPull(); locPush(false); });
   me.roomUpd = roomBuild(stage, { feed: () => feed.onclick(), game: () => gameBtn.onclick(), calendar: () => meetSheet() });
   const timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else paintBunny(); }, 30000);
   queueMicrotask(() => { paintBunny(); if (host.isConnected) me.pet = new Pet(host, { s: 2, onTap: stageTap, bed: () => bed.offsetLeft + bed.offsetWidth / 2,
