@@ -269,6 +269,22 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .wardrobe:focus-visible{outline:none}
 .wd-tag{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);font-size:.7rem;font-weight:800;color:var(--rose-deep);background:var(--surface-solid);border:1.5px solid var(--line);border-radius:10px;padding:1px 7px;white-space:nowrap;pointer-events:none}
 .cgame{display:block;margin:6px auto 10px;border-radius:18px;border:1.5px solid var(--line);touch-action:none;background:#cfe8ff}
+.gcards{display:flex;flex-direction:column;gap:10px;margin:2px 0 4px}
+.gcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface-solid);color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gcard:active{transform:scale(.98)}
+.gcard .gi{font-size:1.9rem;line-height:1}
+.gcard b{display:block;font-size:1rem}.gcard small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.duel{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
+.duel h3{margin:0}
+.duel .krow small{color:var(--muted);font-weight:600;margin-left:6px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.mcard{aspect-ratio:1;border:0;border-radius:14px;padding:0;position:relative;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent;perspective:600px}
+.mcard i{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .3s}
+.mcard .bk{background:linear-gradient(135deg,#ee5f86,#f59ab8);color:#fff;font-size:1.3rem;border:2px solid #fff3f8;box-sizing:border-box}
+.mcard .ft{background:var(--surface-solid);border:2px solid var(--line);box-sizing:border-box;font-size:1.7rem;font-weight:800;color:var(--ink);transform:rotateY(180deg)}
+.mcard .ft.t{font-size:.95rem;color:#ee5f86}
+.mcard.on .bk{transform:rotateY(180deg)}.mcard.on .ft{transform:rotateY(0)}
+.mcard.ok .ft{border-color:#ee5f86;box-shadow:0 0 0 2px rgba(238,95,134,.25)}
 .cginfo{text-align:center;color:var(--muted);font-weight:600;font-size:.88rem;margin:0 0 12px;line-height:1.4}
 .pet-xp[hidden],.pet-umb[hidden]{display:none!important}
 .pet-xp{position:absolute;display:block;image-rendering:pixelated;pointer-events:none;transform-origin:50% 100%}
@@ -1559,6 +1575,72 @@ function carrotGame(done) {
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
+/* ---- Eşleştirme kartları: 8 çift, puan 0-50 (az hamle + kısa süre = çok puan). Borç yazmaz; düelloya sayılır ---- */
+function memoryGame(done) {
+  const FACES = ['🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', 'E♥Ş'];
+  const deck = [...FACES, ...FACES].map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const grid = el('div', { class: 'mgrid' });
+  const info = el('div', { class: 'cginfo' }, 'Kartlara dokun, aynı olan çiftleri bul. Az hamle ve kısa sürede bitirirsen puanın artar.');
+  const go = el('button', { class: 'btn', type: 'button', hidden: true }, 'Kaydet ve kapat');
+  let first = null, lock = false, moves = 0, found = 0, t0 = 0, tm = 0, secs = 0, finished = false;
+  const stat = () => { info.textContent = `Hamle: ${moves} · Süre: ${secs} sn · Bulunan: ${found}/8`; };
+  const cards = deck.map(f => {
+    const b = el('button', { class: 'mcard', type: 'button', 'aria-label': 'Kart' },
+      el('i', { class: 'bk' }, '♥'), el('i', { class: 'ft' + (f.length > 2 ? ' t' : '') }, f));
+    b.dataset.f = f; b.onclick = () => flip(b); grid.append(b); return b;
+  });
+  const flip = b => {
+    if (lock || finished || b.classList.contains('on')) return;
+    if (!t0) { t0 = Date.now(); tm = setInterval(() => { secs = Math.floor((Date.now() - t0) / 1000); if (!finished) stat(); }, 500); }
+    b.classList.add('on');
+    if (!first) { first = b; return; }
+    moves++; const a = first; first = null;
+    if (a.dataset.f === b.dataset.f) {
+      a.classList.add('ok'); b.classList.add('ok'); found++; stat();
+      if (found === 8) end();
+    } else { lock = true; stat(); setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); lock = false; }, 750); }
+  };
+  let score = 0;
+  const end = () => {
+    finished = true; clearInterval(tm); secs = Math.floor((Date.now() - t0) / 1000);
+    score = Math.max(5, Math.min(50, 50 - Math.max(0, moves - 8) * 2 - Math.floor(secs / 5)));
+    info.textContent = `Hepsini buldun! ${moves} hamle, ${secs} sn → ${score} puan ⭐ (en fazla 50)`;
+    go.hidden = false; go.onclick = () => { go.disabled = true; close(); done(score); };
+  };
+  const close = openSheet('Eşleştirme kartları 🃏', grid, info, go);
+  stat();
+  const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
+}
+
+/* ---- Oyunlar menüsü + haftalık düello ---- */
+const duelTot = (d, r) => d ? (d.carrot[r] || 0) + (d.memory[r] || 0) : 0;
+function duelPanel() {
+  const d = bunny && bunny.duel; if (!d) return el('div');
+  const t = { admin: duelTot(d, 'admin'), reader: duelTot(d, 'reader') };
+  const lead = t.admin === t.reader ? null : (t.admin > t.reader ? 'admin' : 'reader');
+  const pen = d.penalty || 5;
+  const row = r => el('div', { class: 'krow' },
+    el('span', { class: 'kn' }, nameOf(r) + (lead === r ? ' 👑' : ''), el('small', {}, `🥕 ${d.carrot[r] || 0} · 🃏 ${d.memory[r] || 0}`)),
+    el('b', {}, `${t[r]} puan`));
+  const l = d.last;
+  const lastTxt = !l ? 'Henüz biten bir hafta yok.' : l.loser
+    ? `Geçen hafta: ${nameOf('admin')} ${l.admin} – ${l.reader} ${nameOf('reader')}. ${nameOf(l.loser)} +${l.penalty} 💋 borç yazıldı.`
+    : `Geçen hafta: ${nameOf('admin')} ${l.admin} – ${l.reader} ${nameOf('reader')}. Berabere ya da biri hiç oynamadı, borç yazılmadı.`;
+  return el('div', { class: 'duel' },
+    el('h3', {}, 'Haftalık düello ⚔️'),
+    el('p', { class: 'muted', style: 'margin:0' }, `Her oyunun bu haftaki en iyi puanı toplanır. Pazartesi 00:00'da hafta biter, geride kalan ${pen} 💋 borç yazılır. İkiniz de oynamadıysanız ya da puanlar eşitse kimseye borç yazılmaz.`),
+    row('admin'), row('reader'),
+    el('div', { class: 'muted' }, lead ? `Şu an önde: ${nameOf(lead)} 👑` : (t.admin + t.reader ? 'Şu an berabere.' : 'Bu hafta henüz kimse oynamadı.')),
+    el('div', { class: 'muted' }, lastTxt));
+}
+function gamesSheet(play) {
+  let close;
+  const card = (ic, t, sub, fn) => el('button', { class: 'gcard', type: 'button', onclick: () => { close(); fn(); } }, el('span', { class: 'gi' }, ic), el('span', {}, el('b', {}, t), el('small', {}, sub)));
+  close = openSheet('Oyunlar 🎮', el('div', { class: 'gcards' },
+    card('🥕', 'Havuç toplama', '30 saniye · her 5 havuç 1 öpücük borcu yazar', play.carrot),
+    card('🃏', 'Eşleştirme kartları', 'Çiftleri bul · borç yazmaz, düelloya sayılır', play.memory)), duelPanel());
+}
+
 /* ---- Tavşan sayfası ---- */
 function stageTap(p) {
   const mood = bunnyMood();
@@ -1720,7 +1802,7 @@ function bunnyView() {
   const feed = el('button', { class: 'btn', type: 'button' }, el('img', { src: sprUrl('carrot_item'), alt: '' }), 'Yemek ver');
   const sleepBtn = el('button', { class: 'btn ghost', type: 'button' }, '😴 Yatır');
   const kiss = el('div', { class: 'kbank' });
-  const gameBtn = el('button', { class: 'btn ghost', type: 'button' }, '🥕 Havuç topla');
+  const gameBtn = el('button', { class: 'btn ghost', type: 'button' }, '🎮 Oyunlar');
   const love = el('button', { class: 'btn ghost', type: 'button' }, '♥ Sev');
   const info = el('div', { class: 'notice binfo' }), counts = el('div', { class: 'stats' });
   const me = bui = { root: box, title: head.querySelector('h1'), face, say, fF: bf.fill, fL: bl.fill, fE: be.fill, vF: bf.val, vL: bl.val, vE: be.val, sleepBtn, kiss, info, counts, nameSlot, pet: null, mood: '' };
@@ -1757,15 +1839,18 @@ function bunnyView() {
       el('span', { class: 'wd-pic' }, el('img', { src: bodyUrl(id, 'front'), alt: '' })), name, el('small', {}, sub))));
     close = openSheet('Gardırop 👗', grid);
   };
+  const afterGame = async (kind, score) => {
+    try {
+      const r = await bapi('game', { score, kind }); setBunny(r.bunny);
+      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
+      const duel = r.best ? ' Düello puanın güncellendi ⚔️' : '';
+      note(kind === 'memory' ? `${score} puan aldın!${duel}`
+        : (r.kisses ? `${score} havuç topladın! Borcuna +${r.kisses} öpücük yazıldı 💋 (buluşunca ödersin 😘)${duel}` : `${score} havuç topladın. Her 5 havuç 1 öpücük 💋${duel}`));
+    } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
+  };
   gameBtn.onclick = () => {
     if (isSleeping()) { note('Uyuyor, uyandırmayalım 😴'); return; }
-    carrotGame(async score => {
-      try {
-        const r = await bapi('game', { score }); setBunny(r.bunny);
-        const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰', 3000); }
-        note(r.kisses ? `${score} havuç topladın! Borcuna +${r.kisses} öpücük yazıldı 💋 (buluşunca ödersin 😘)` : `${score} havuç topladın. Her 5 havuç 1 öpücük 💋`);
-      } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
-    });
+    gamesSheet({ carrot: () => carrotGame(sc => afterGame('carrot', sc)), memory: () => memoryGame(sc => afterGame('memory', sc)) });
   };
   const putToBed = async (fromDrag) => {
     const p = me.pet;
