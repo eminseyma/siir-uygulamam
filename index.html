@@ -278,6 +278,13 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
   repeating-linear-gradient(0deg,transparent 0 40px,var(--lmL) 40px 46px),repeating-linear-gradient(90deg,transparent 0 56px,var(--lmL) 56px 62px),
   linear-gradient(135deg,var(--lmA),var(--lmB) 60%,var(--lmC))}
 .locmap .lrow{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:44px 6px 14px}
+.lmaps{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}
+.lmaps>div{position:relative;overflow:hidden}
+.lmaps>div+div{border-left:3px solid #fff}
+.lmaps .tl{position:absolute;left:50%;top:130px;width:0;height:0}
+.lmaps img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}
+.lmaps::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--lmL) 100%);pointer-events:none}
+.lpin{cursor:pointer}
 .lside{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
 .lpin{position:relative;width:84px;height:84px;border-radius:50%;background:#fff;padding:5px;box-sizing:border-box;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .lpin::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;margin-left:-8px;background:#fff;transform:rotate(45deg);border-radius:3px;z-index:-1}
@@ -1725,10 +1732,32 @@ async function locToggle(on) {
     paintLoc();
   }
 }
+const LZ = 15, LCACHE = {};
+const darkNow = () => { const t = document.documentElement.getAttribute('data-theme'); return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+function locMapHalf(r) {
+  const d = LOC.d && LOC.d[r], half = el('div');
+  if (!d || d.lat == null) return half;
+  const n = 2 ** LZ, rad = Math.PI / 180;
+  const xt = (d.lon + 180) / 360 * n, yt = (1 - Math.log(Math.tan(d.lat * rad) + 1 / Math.cos(d.lat * rad)) / Math.PI) / 2 * n;
+  const x0 = Math.floor(xt), y0 = Math.floor(yt), dk = darkNow();
+  const key = `${r}:${x0},${y0}:${dk ? 'd' : 'l'}:${Math.round((xt - x0) * 20)},${Math.round((yt - y0) * 20)}`;
+  if (!LCACHE[key]) {
+    const tl = el('div', { class: 'tl' });
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const sub = 'abcd'[(x0 + dx + y0 + dy) & 3];
+      const img = el('img', { alt: '', decoding: 'async', referrerpolicy: 'no-referrer',
+        src: `https://${sub}.basemaps.cartocdn.com/${dk ? 'dark_all' : 'light_all'}/${LZ}/${x0 + dx}/${y0 + dy}@2x.png` });
+      img.style.left = ((dx - (xt - x0)) * 256) + 'px'; img.style.top = ((dy - (yt - y0)) * 256) + 'px'; tl.append(img);
+    }
+    LCACHE[key] = tl;
+  }
+  half.append(LCACHE[key]); return half;
+}
 function locSide(r) {
   const d = LOC.d && LOC.d[r];
   const live = d && d.lat != null;
-  const side = el('div', { class: 'lside' + (live ? '' : ' off') }, el('div', { class: 'lpin' }, el('div', { class: 'lav' }, photoOrInitial(r))));
+  const pin = el('div', { class: 'lpin', role: live ? 'link' : false, 'aria-label': live ? `${nameOf(r)} haritada aç` : false, onclick: live ? () => window.open(`https://www.google.com/maps?q=${d.lat},${d.lon}`, '_blank', 'noopener') : null }, el('div', { class: 'lav' }, photoOrInitial(r)));
+  const side = el('div', { class: 'lside' + (live ? '' : ' off') }, pin);
   if (!live) { side.append(el('div', { class: 'lcity' }, el('span', {}, r === role ? 'Paylaşmıyorsun' : `${nameOf(r)} paylaşmıyor`))); return side; }
   if (d.battery != null) side.append(el('div', { class: 'lbat' + (d.battery <= 20 && !d.charging ? ' low' : '') }, el('span', { class: 'bt' }, el('i', { style: `width:${d.battery}%` })), `${d.battery}%` + (d.charging ? ' ⚡' : '')));
   else side.append(el('div', { style: 'height:14px' }));
@@ -1752,10 +1781,11 @@ function paintLoc() {
   const mine = LOC.d && LOC.d[role];
   const rel0 = mine && mine.at ? 'Son güncelleme: ' + rel(mine.at) : 'Konum alınıyor…';
   const map = el('div', { class: 'locmap' },
+    el('div', { class: 'lmaps' }, locMapHalf('admin'), locMapHalf('reader')),
     el('div', { class: 'lrow' }, locSide('admin'), locSide('reader')),
     both ? (() => { const w = document.createElement('div'); w.innerHTML = '<svg class="larc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 46 Q50 22 72 46"/></svg>'; return w.firstChild; })() : '',
     both ? el('div', { class: 'ldist' }, (dist < 10 ? dist.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : Math.round(dist).toLocaleString('tr-TR')) + ' km') : '',
-    el('div', { class: 'lfoot' }, el('span', {}, LOC.err || rel0),
+    el('div', { class: 'lfoot' }, el('span', {}, LOC.err || (rel0)),
       el('span', { style: 'display:flex;gap:6px' },
         el('button', { class: 'chip', type: 'button', onclick: () => locPush(true) }, 'Yenile'),
         el('button', { class: 'chip', type: 'button', onclick: () => locToggle(false) }, 'Durdur'))));
