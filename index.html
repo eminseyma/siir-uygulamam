@@ -278,13 +278,13 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .duel h3{margin:0}
 .duel .krow small{color:var(--muted);font-weight:600;margin-left:6px}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
-.mcard{aspect-ratio:1;border:0;border-radius:14px;padding:0;position:relative;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent;perspective:600px}
-.mcard i{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .3s}
-.mcard .bk{background:linear-gradient(135deg,#ee5f86,#f59ab8);color:#fff;font-size:1.3rem;border:2px solid #fff3f8;box-sizing:border-box}
-.mcard .ft{background:var(--surface-solid);border:2px solid var(--line);box-sizing:border-box;font-size:1.7rem;font-weight:800;color:var(--ink);transform:rotateY(180deg)}
-.mcard .ft.t{font-size:.95rem;color:#ee5f86}
-.mcard.on .bk{transform:rotateY(180deg)}.mcard.on .ft{transform:rotateY(0)}
-.mcard.ok .ft{border-color:#ee5f86;box-shadow:0 0 0 2px rgba(238,95,134,.25)}
+.fcard{aspect-ratio:1;border:0;border-radius:14px;padding:0;position:relative;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent;perspective:600px}
+.fcard i{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .3s}
+.fcard .bk{background:linear-gradient(135deg,#ee5f86,#f59ab8);color:#fff;font-size:1.3rem;border:2px solid #fff3f8;box-sizing:border-box}
+.fcard .ft{background:var(--surface-solid);border:2px solid var(--line);box-sizing:border-box;font-size:1.7rem;font-weight:800;color:var(--ink);transform:rotateY(180deg)}
+.fcard .ft.t{font-size:.95rem;color:#ee5f86}
+.fcard.on .bk{transform:rotateY(180deg)}.fcard.on .ft{transform:rotateY(0)}
+.fcard.ok .ft{border-color:#ee5f86;box-shadow:0 0 0 2px rgba(238,95,134,.25)}
 .cginfo{text-align:center;color:var(--muted);font-weight:600;font-size:.88rem;margin:0 0 12px;line-height:1.4}
 .pet-xp[hidden],.pet-umb[hidden]{display:none!important}
 .pet-xp{position:absolute;display:block;image-rendering:pixelated;pointer-events:none;transform-origin:50% 100%}
@@ -1585,7 +1585,7 @@ function memoryGame(done) {
   let first = null, lock = false, moves = 0, found = 0, t0 = 0, tm = 0, secs = 0, finished = false;
   const stat = () => { info.textContent = `Hamle: ${moves} · Süre: ${secs} sn · Bulunan: ${found}/8`; };
   const cards = deck.map(f => {
-    const b = el('button', { class: 'mcard', type: 'button', 'aria-label': 'Kart' },
+    const b = el('button', { class: 'fcard', type: 'button', 'aria-label': 'Kart' },
       el('i', { class: 'bk' }, '♥'), el('i', { class: 'ft' + (f.length > 2 ? ' t' : '') }, f));
     b.dataset.f = f; b.onclick = () => flip(b); grid.append(b); return b;
   });
