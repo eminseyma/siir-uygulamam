@@ -307,6 +307,14 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .lfoot .chip{font-size:.78rem}
 .lask{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 20px;text-align:center}
 .lask p{margin:0;font-weight:600;font-size:.9rem;line-height:1.45}
+/* ---- Zıpla ve Birleştir oyunları ---- */
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:6px auto 10px;padding:7px;border-radius:18px;background:var(--lav-soft);touch-action:none;user-select:none;-webkit-user-select:none}
+.mt{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.35);line-height:1;color:#4a2740}
+.mt b{font-size:.62rem;opacity:.65;margin-top:2px}
+.mt i{font-style:normal;font-size:1.7rem}
+.mt.pop{animation:mtpop .22s ease-out}
+@keyframes mtpop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.jgame{touch-action:none}
 .gcards{display:flex;flex-direction:column;gap:10px;margin:2px 0 4px}
 .gcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface-solid);color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gcard:active{transform:scale(.98)}
@@ -1650,15 +1658,134 @@ function memoryGame(done) {
   const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
 }
 
+/* ---- Zıpla: tavşan platformlardan yukarı çıkar, kalp ve yıldız toplar. Puan 0-80, borç yazmaz; düelloya sayılır ---- */
+function jumpGame(done) {
+  const o = curOutfit();
+  const img = new Image(); img.src = bodyUrl(o, 'jump');
+  const cv = el('canvas', { class: 'cgame jgame' });
+  const info = el('div', { class: 'cginfo' }, 'Parmağını sağa sola kaydır, tavşan platformlarda zıplasın. Kalp +1, yıldız +3. Düşersen oyun biter.');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const close = openSheet('Zıpla 🐰', cv, info, go);
+  let raf = 0, running = false;
+  const sheet = cv.closest('.sheet');
+  const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 430, d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.scale(d, d); c.imageSmoothingEnabled = false;
+  const night = isNight(), SC = .95, PW = 58;
+  const [jw, jh, jd] = (OUT[o] && OUT[o].jump) || SPR.jump.concat(0);
+  let p, cam, plats, topY, got, bestH, tx, last, dir, pops, over;
+  const reset = () => {
+    p = { x: W / 2, y: H - 60, vy: -560 }; cam = 0; plats = [{ x: W / 2, y: H - 40, w: W, t: 0 }]; topY = H - 40; got = 0; bestH = 0; tx = W / 2; last = 0; dir = 1; pops = []; over = false;
+    while (topY > -H) addPlat();
+  };
+  const addPlat = () => {
+    const h = Math.max(0, (H - 40 - topY) / 100), gap = Math.min(52 + h * 3 + Math.random() * 28, 118);
+    topY -= gap; const mv = h > 4 && Math.random() < Math.min(.3, .05 * h);
+    const pl = { x: PW / 2 + 8 + Math.random() * (W - PW - 16), y: topY, w: PW, t: mv ? 1 : 0, v: 40 + Math.random() * 40 };
+    const q = Math.random(); if (q < .06) pl.item = 'star'; else if (q < .3) pl.item = 'heart';
+    plats.push(pl);
+  };
+  const move = e => { const r = cv.getBoundingClientRect(); tx = Math.max(16, Math.min(W - 16, e.clientX - r.left)); };
+  cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
+  const score = () => Math.min(80, got + Math.floor(bestH / 150));
+  const draw = () => {
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#f3e9ff');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (const pl of plats) { const sy = pl.y - cam; if (sy < -20 || sy > H + 20) continue;
+      c.fillStyle = pl.t ? '#8ec5ff' : (night ? '#4f7a63' : '#9fd49a'); c.beginPath(); c.roundRect(pl.x - pl.w / 2, sy, pl.w, 11, 6); c.fill();
+      c.fillStyle = pl.t ? '#6aa8ea' : (night ? '#3d6150' : '#7fbd7a'); c.fillRect(pl.x - pl.w / 2 + 4, sy + 7, pl.w - 8, 3);
+      if (pl.item) { c.font = '20px serif'; c.textAlign = 'center'; c.fillText(pl.item === 'star' ? '⭐' : '💗', pl.x, sy - 6); } }
+    if (img.complete) { c.save(); c.translate(p.x, p.y - cam); if (dir < 0) c.scale(-1, 1);
+      const iw = jw * SC, ih = jh * SC; c.drawImage(img, -iw / 2, -ih + jd * SC, iw, ih); c.restore(); }
+    for (const q of pops) { c.globalAlpha = Math.max(0, q.l); c.fillStyle = '#ee5f86'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'center'; c.fillText(q.t, q.x, q.y - cam); c.globalAlpha = 1; }
+    c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'left'; c.fillText('⭐ ' + score(), 12, 24);
+  };
+  const step = ts => {
+    const dt = Math.min((ts - last) / 1000 || 0, .033); last = ts;
+    const dx = tx - p.x; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; p.x += Math.sign(dx) * Math.min(Math.abs(dx), 380 * dt); }
+    const prev = p.y; p.vy += 1000 * dt; p.y += p.vy * dt;
+    for (const pl of plats) {
+      if (pl.t) { pl.x += pl.v * dt; if (pl.x < pl.w / 2 || pl.x > W - pl.w / 2) pl.v = -pl.v; }
+      if (p.vy > 0 && prev <= pl.y + 2 && p.y >= pl.y && Math.abs(p.x - pl.x) < pl.w / 2 + 8) {
+        p.vy = -560; p.y = pl.y;
+        if (pl.item) { const v = pl.item === 'star' ? 3 : 1; got += v; pops.push({ x: pl.x, y: pl.y - 24, l: 1, t: '+' + v }); pl.item = null; }
+      }
+    }
+    if (p.y < cam + H * .42) cam = p.y - H * .42;
+    bestH = Math.max(bestH, H - 60 - p.y);
+    while (topY > cam - 120) addPlat();
+    plats = plats.filter(pl => pl.y - cam < H + 40);
+    pops.forEach(q => { q.y -= 30 * dt; q.l -= dt * 1.5; }); pops = pops.filter(q => q.l > 0);
+    draw();
+    if (p.y - cam > H + 30) { running = false; over = true; finish(); return; }
+    raf = requestAnimationFrame(step);
+  };
+  const finish = () => { const sc = score();
+    info.textContent = `Düştün! ${sc} puan ⭐ (en fazla 80)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Zıpla zıpla!'; reset(); running = true; last = performance.now(); raf = requestAnimationFrame(step); };
+  reset(); draw();
+  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
+}
+
+/* ---- Birleştir (2048 tarzı): aynı resimleri kaydırıp birleştir. Puan = birleştirme puanı / 40, en fazla 60. Borç yazmaz; düelloya sayılır ---- */
+function mergeGame(done) {
+  const FACE = ['', '🌱', '🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', '💞', '💌', '👑'];
+  const N = 4, grid = Array.from({ length: N }, () => Array(N).fill(0));
+  const sheet0 = document.querySelector('.sheet');
+  const box = el('div', { class: 'mg' });
+  const info = el('div', { class: 'cginfo' }, 'Parmağınla kaydır: aynı resimler birleşip büyür 🌱→🥕→🍓→🍎→🌸→⭐→🐰→💗…');
+  const fin = el('button', { class: 'btn', type: 'button' }, 'Bitir ve kaydet');
+  const close = openSheet('Birleştir 🌸', box, info, fin);
+  const sheet = box.closest('.sheet'), side = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40); box.style.width = side + 'px';
+  let pts = 0, ended = false, fresh = new Set();
+  const addTile = () => { const e = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x]) e.push([y, x]); if (!e.length) return; const [y, x] = e[Math.floor(Math.random() * e.length)]; grid[y][x] = Math.random() < .9 ? 1 : 2; fresh.add(y * N + x); };
+  const puan = () => Math.min(60, Math.floor(pts / 40));
+  const render = () => {
+    box.replaceChildren(...grid.flat().map((v, i) => { const t = el('div', { class: 'mt' + (fresh.has(i) ? ' pop' : '') });
+      if (v) { t.style.background = `hsl(${338 - v * 9},${88 - v * 2}%,${95 - v * 3.6}%)`; t.append(el('i', {}, FACE[Math.min(v, FACE.length - 1)]), el('b', {}, String(2 ** v))); } return t; }));
+    fresh = new Set();
+    info.textContent = `Puan: ${pts} · Düello puanı: ${puan()}`;
+  };
+  const line = row => { const a = row.filter(Boolean), out = []; let gain = 0;
+    for (let i = 0; i < a.length; i++) { if (a[i] === a[i + 1]) { out.push(a[i] + 1); gain += 2 ** (a[i] + 1); i++; } else out.push(a[i]); }
+    while (out.length < N) out.push(0); return [out, gain]; };
+  const canMove = () => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!grid[y][x]) return true; if (x < N - 1 && grid[y][x] === grid[y][x + 1]) return true; if (y < N - 1 && grid[y][x] === grid[y + 1][x]) return true; } return false; };
+  const slide = dir => { if (ended) return;
+    const before = JSON.stringify(grid); let gain = 0;
+    for (let k = 0; k < N; k++) {
+      let row = []; for (let j = 0; j < N; j++) row.push(dir === 'l' ? grid[k][j] : dir === 'r' ? grid[k][N - 1 - j] : dir === 'u' ? grid[j][k] : grid[N - 1 - j][k]);
+      const [o, g] = line(row); gain += g;
+      for (let j = 0; j < N; j++) { const v = o[j]; if (dir === 'l') grid[k][j] = v; else if (dir === 'r') grid[k][N - 1 - j] = v; else if (dir === 'u') grid[j][k] = v; else grid[N - 1 - j][k] = v; }
+    }
+    if (JSON.stringify(grid) === before) return;
+    pts += gain; addTile(); render();
+    if (!canMove()) finish();
+  };
+  let sx = 0, sy = 0, down = false;
+  box.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sy = e.clientY; });
+  box.addEventListener('pointerup', e => { if (!down) return; down = false; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); });
+  box.addEventListener('pointercancel', () => { down = false; });
+  const keyf = e => { const m = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key]; if (m) { e.preventDefault(); slide(m); } };
+  document.addEventListener('keydown', keyf);
+  const finish = () => { if (ended) return; ended = true; document.removeEventListener('keydown', keyf);
+    const sc = puan(); info.textContent = `Bitti! ${pts} puan → düello puanı ${sc} 🌸 (en fazla 60)`;
+    fin.textContent = 'Kaydet ve kapat'; fin.onclick = () => { fin.disabled = true; close(); done(sc); }; };
+  fin.onclick = finish;
+  addTile(); addTile(); render();
+  const ov = box.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) document.removeEventListener('keydown', keyf); }).observe(document.body, { childList: true });
+}
+
 /* ---- Oyunlar menüsü + haftalık düello ---- */
-const duelTot = (d, r) => d ? (d.carrot[r] || 0) + (d.memory[r] || 0) : 0;
+const DK = ['carrot', 'memory', 'jump', 'merge'];
+const duelTot = (d, r) => d ? DK.reduce((n, k) => n + ((d[k] && d[k][r]) || 0), 0) : 0;
 function duelPanel() {
   const d = bunny && bunny.duel; if (!d) return el('div');
   const t = { admin: duelTot(d, 'admin'), reader: duelTot(d, 'reader') };
   const lead = t.admin === t.reader ? null : (t.admin > t.reader ? 'admin' : 'reader');
   const pen = d.penalty || 5;
   const row = r => el('div', { class: 'krow' },
-    el('span', { class: 'kn' }, nameOf(r) + (lead === r ? ' 👑' : ''), el('small', {}, `🥕 ${d.carrot[r] || 0} · 🃏 ${d.memory[r] || 0}`)),
+    el('span', { class: 'kn' }, nameOf(r) + (lead === r ? ' 👑' : ''), el('small', {}, `🥕${(d.carrot || {})[r] || 0} 🃏${(d.memory || {})[r] || 0} 🐰${(d.jump || {})[r] || 0} 🌸${(d.merge || {})[r] || 0}`)),
     el('b', {}, `${t[r]} puan`));
   const l = d.last;
   const lastTxt = !l ? 'Henüz biten bir hafta yok.' : l.loser
@@ -1676,7 +1803,9 @@ function gamesSheet(play) {
   const card = (ic, t, sub, fn) => el('button', { class: 'gcard', type: 'button', onclick: () => { close(); fn(); } }, el('span', { class: 'gi' }, ic), el('span', {}, el('b', {}, t), el('small', {}, sub)));
   close = openSheet('Oyunlar 🎮', el('div', { class: 'gcards' },
     card('🥕', 'Havuç toplama', '30 saniye · her 5 havuç 1 öpücük borcu yazar', play.carrot),
-    card('🃏', 'Eşleştirme kartları', 'Çiftleri bul · borç yazmaz, düelloya sayılır', play.memory)), duelPanel());
+    card('🃏', 'Eşleştirme kartları', 'Çiftleri bul · borç yazmaz, düelloya sayılır', play.memory),
+    card('🐰', 'Zıpla', 'Platformlarda zıpla, kalp ve yıldız topla · düelloya sayılır', play.jump),
+    card('🌸', 'Birleştir', 'Aynı resimleri kaydırıp birleştir · düelloya sayılır', play.merge)), duelPanel());
 }
 
 /* ---- Konum kartı: ikimiz de kendi telefonumuzdan açıp kapatır; konum yalnızca uygulama açıkken güncellenir ---- */
@@ -1999,15 +2128,15 @@ function bunnyView() {
   const afterGame = async (kind, score) => {
     try {
       const r = await bapi('game', { score, kind }); setBunny(r.bunny);
-      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
+      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : kind === 'jump' ? 'Ne kadar yükseğe çıktım! 🐰' : kind === 'merge' ? 'Çok güzel birleştirdin! 🌸' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
       const duel = r.best ? ' Düello puanın güncellendi ⚔️' : '';
-      note(kind === 'memory' ? `${score} puan aldın!${duel}`
+      note(kind !== 'carrot' ? `${score} puan aldın!${duel}`
         : (r.kisses ? `${score} havuç topladın! Borcuna +${r.kisses} öpücük yazıldı 💋 (buluşunca ödersin 😘)${duel}` : `${score} havuç topladın. Her 5 havuç 1 öpücük 💋${duel}`));
     } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
   };
   gameBtn.onclick = () => {
     if (isSleeping()) { note('Uyuyor, uyandırmayalım 😴'); return; }
-    gamesSheet({ carrot: () => carrotGame(sc => afterGame('carrot', sc)), memory: () => memoryGame(sc => afterGame('memory', sc)) });
+    gamesSheet({ carrot: () => carrotGame(sc => afterGame('carrot', sc)), memory: () => memoryGame(sc => afterGame('memory', sc)), jump: () => jumpGame(sc => afterGame('jump', sc)), merge: () => mergeGame(sc => afterGame('merge', sc)) });
   };
   const putToBed = async (fromDrag) => {
     const p = me.pet;
