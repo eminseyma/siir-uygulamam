@@ -1692,8 +1692,11 @@ const locOn = () => store.get('locshare') === '1';
 const kmBetween = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dLa = t(b.lat - a.lat), dLo = t(b.lon - a.lon);
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const wIcon = c => c == null ? '' : c <= 1 ? '☀️' : c === 2 ? '⛅' : c === 3 ? '☁️' : (c === 45 || c === 48) ? '🌫️' : wxKind(c) === 'snow' ? '❄️' : wxKind(c) === 'rain' ? (c >= 95 ? '⛈️' : '🌧️') : '☁️';
-function getPos() { return new Promise(res => { if (!navigator.geolocation) return res(null);
-  navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { timeout: 15000, maximumAge: 120000, enableHighAccuracy: false }); }); }
+function getPos(fresh) {
+  const one = o => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), o); });
+  // önce GPS ile taze konum dene, olmazsa ağ konumuna düş
+  return one({ enableHighAccuracy: true, timeout: fresh ? 20000 : 12000, maximumAge: fresh ? 0 : 30000 }).then(c => c || one({ enableHighAccuracy: false, timeout: 10000, maximumAge: fresh ? 0 : 120000 }));
+}
 async function cityOf(la, lo) {
   const k = la.toFixed(2) + ',' + lo.toFixed(2);
   try { const c = JSON.parse(store.get('loccity') || 'null'); if (c && c.k === k && c.n) return c.n; } catch (e) {}
@@ -1709,9 +1712,10 @@ async function weatherAt(la, lo) {
 }
 async function locPush(force) {
   if (!locOn() || !code || !role) return;
-  if (!force && Date.now() - LOC.pushAt < 3 * 60 * 1000) return;
+  if (!force && Date.now() - LOC.pushAt < 90 * 1000) return;
   LOC.pushAt = Date.now(); LOC.err = '';
-  const c = await getPos();
+  if (force) { LOC.err = 'Konum alınıyor…'; paintLoc(); LOC.err = ''; }
+  const c = await getPos(force);
   if (!c) { LOC.err = 'Konum alınamadı. Telefonun konum iznini kontrol et.'; paintLoc(); return; }
   const la = +c.latitude.toFixed(4), lo = +c.longitude.toFixed(4);
   const [city, bat, wx] = await Promise.all([cityOf(la, lo).catch(() => ''), batteryNow(), weatherAt(la, lo)]);
