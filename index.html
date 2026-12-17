@@ -320,9 +320,22 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .gcard:active{transform:scale(.98)}
 .gcard .gi{font-size:1.9rem;line-height:1}
 .gcard b{display:block;font-size:1rem}.gcard small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gcard{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}
+.gcard small{font-size:.72rem}
+.duel .dh{margin:10px 0 2px;font-size:.95rem}
+.chrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0}
+.sp{aspect-ratio:1;border:0;border-radius:24px;font-size:2.4rem;opacity:.55;transition:.12s}
+.sp.lit{opacity:1;transform:scale(1.06);box-shadow:0 0 22px currentColor}
+.wg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px auto;touch-action:none;user-select:none}
+.wg.hide .wc{color:transparent}
+.wc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--surface-solid);border:1px solid var(--line);font-weight:800;color:var(--ink)}
+.wc.sel{background:var(--lav-soft)}.wc.fnd{background:#bfe9c8;color:#245b35}
+.wlist{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.wchip{padding:3px 10px;border-radius:99px;border:1.5px solid var(--line);font-size:.8rem;font-weight:700}.wchip.ok{text-decoration:line-through;opacity:.5}
 .duel{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
 .duel h3{margin:0}
-.duel .krow small{color:var(--muted);font-weight:600;margin-left:6px}
+.duel .krow small{display:block;color:var(--muted);font-weight:600;font-size:.78rem}.duel .krow b{white-space:nowrap}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
 .fcard{aspect-ratio:1;border:0;border-radius:14px;padding:0;position:relative;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent;perspective:600px}
 .fcard i{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .3s}
@@ -1229,7 +1242,7 @@ function smartLines() {
     if (a && a.battery != null && a.battery <= 15 && !a.charging) L.push(`Senin telefonunun pili %${a.battery}! Şarja tak, seni kaybetmeyeyim 🔋`);
     if (b && b.temp != null && b.temp <= 5) L.push(`${on} orada ${b.temp}° üşümesin, kalın giyinsin 🧣`);
     if (b && b.temp != null && b.temp >= 32) L.push(`${on} orada ${b.temp}° çok sıcak, bol su içsin 💧`); }
-  const D = B.duel; if (D) { const t = r => ['carrot', 'memory', 'jump', 'merge'].reduce((n, k) => n + ((D[k] && D[k][r]) || 0), 0), tm = t(me), to = t(ot);
+  const D = B.duel; if (D) { const t = r => DK.reduce((n, k) => n + ((D[k] && D[k][r]) || 0), 0), tm = t(me), to = t(ot);
     if (tm + to > 0) { if (tm < to) L.push(`Düelloda ${to - tm} puan geridesin 😏 Bir oyun oynasana!`); else if (tm > to) L.push(`Bu hafta düelloda öndesin 👑 ama ${on} yetişebilir!`); else L.push('Düello berabere! 🤝 Kim önce oynarsa o öne geçer'); } }
   if (OUTFIT_SAY[B.outfit]) L.push(`Bu ${OUTFIT_SAY[B.outfit]} bana çok yakışmış değil mi? ✨`);
   const h = new Date().getHours(), dw = new Date().getDay();
@@ -1854,36 +1867,212 @@ function mergeGame(done) {
   const ov = box.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) document.removeEventListener('keydown', keyf); }).observe(document.body, { childList: true });
 }
 
-/* ---- Oyunlar menüsü + haftalık düello ---- */
-const DK = ['carrot', 'memory', 'jump', 'merge'];
+/* ---- Havuç yılanı: swipe ile yönlendir, havuç ye (+1), yıldız (+3). Duvara ya da kendine çarpınca biter. Puan 0-60 ---- */
+function snakeGame(done) {
+  const cv = el('canvas', { class: 'cgame jgame' });
+  const info = el('div', { class: 'cginfo' }, 'Parmağını kaydırarak yönlendir. Havuç +1, yıldız +3. Duvara ya da kendine çarpma!');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const close = openSheet('Havuç yılanı 🐍', cv, info, go);
+  const sheet = cv.closest('.sheet'), COLS = 16, ROWS = 18, d = Math.min(devicePixelRatio || 1, 2);
+  const cs = Math.floor(Math.min(340, (sheet ? sheet.clientWidth : 340) - 40) / COLS), W = cs * COLS, H = cs * ROWS;
+  cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.scale(d, d);
+  const night = isNight();
+  let snake, dir, nd, food, score, eaten, timer, running = false;
+  const place = () => { let p; do { p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; } while (snake.some(s => s.x === p.x && s.y === p.y)); p.star = eaten > 0 && eaten % 5 === 4; return p; };
+  const reset = () => { snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }]; dir = { x: 1, y: 0 }; nd = dir; score = 0; eaten = 0; food = place(); };
+  const draw = () => {
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { c.fillStyle = (x + y) % 2 ? (night ? '#2c2547' : '#e9f6e4') : (night ? '#322a52' : '#f3fbef'); c.fillRect(x * cs, y * cs, cs, cs); }
+    c.font = Math.floor(cs * .85) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(food.star ? '⭐' : '🥕', food.x * cs + cs / 2, food.y * cs + cs / 2 + 1);
+    snake.forEach((s, i) => { if (i === 0) { c.fillStyle = '#ffd3e2'; c.beginPath(); c.roundRect(s.x * cs + 1, s.y * cs + 1, cs - 2, cs - 2, cs * .35); c.fill(); c.fillText('🐰', s.x * cs + cs / 2, s.y * cs + cs / 2 + 1); }
+      else { c.fillStyle = i % 2 ? '#f59a3d' : '#f2a65a'; c.beginPath(); c.roundRect(s.x * cs + 2, s.y * cs + 2, cs - 4, cs - 4, cs * .3); c.fill(); } });
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 15px Quicksand,system-ui'; c.fillText('🥕 ' + score, 8, 18);
+  };
+  const tick = () => {
+    if (!running) return; dir = nd;
+    const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || snake.slice(0, -1).some(s => s.x === h.x && s.y === h.y)) { end(); return; }
+    snake.unshift(h);
+    if (h.x === food.x && h.y === food.y) { score += food.star ? 3 : 1; eaten++; food = place(); } else snake.pop();
+    draw(); timer = setTimeout(tick, Math.max(75, 150 - score * 2.2));
+  };
+  const turn = (x, y) => { if (x === -dir.x && y === -dir.y) return; nd = { x, y }; };
+  let sx = 0, sy = 0, dn = false;
+  cv.addEventListener('pointerdown', e => { dn = true; sx = e.clientX; sy = e.clientY; });
+  cv.addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1); sx = e.clientX; sy = e.clientY; });
+  const up = () => { dn = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const keyf = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); turn(...m); } };
+  document.addEventListener('keydown', keyf);
+  const end = () => { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); const sc = Math.min(60, score);
+    info.textContent = `Bitti! ${sc} puan 🥕 (en fazla 60)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Kaydır, havuçları ye!'; reset(); running = true; draw(); timer = setTimeout(tick, 300); };
+  reset(); draw();
+  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); } }).observe(document.body, { childList: true });
+}
+
+/* ---- Kelime avı: 8x8 harf tablosunda gizli 5 kelimeyi parmağınla sürükleyerek bul (60 sn). Puan 0-50 ---- */
+function wordsGame(done) {
+  const POOL = ['AŞK', 'KALP', 'SEVGİ', 'ÖPÜCÜK', 'HAVUÇ', 'TAVŞAN', 'GÜL', 'ŞİİR', 'ANI', 'TATLI', 'CANIM', 'YUVA', 'RÜYA', 'BİZİM', 'KUCAK', 'PEMBE', 'MUTLU', 'SEVDA'];
+  const N = 8, DUR = 60, ALPHA = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+  const words = POOL.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
+  const L = Array(N * N).fill('');
+  words.forEach(w => { for (let tr = 0; tr < 80; tr++) { const hz = Math.random() < .5, r = Math.floor(Math.random() * (hz ? N : N - w.length + 1)), c0 = Math.floor(Math.random() * (hz ? N - w.length + 1 : N));
+    const idx = [...w].map((_, k) => hz ? r * N + c0 + k : (r + k) * N + c0); if (idx.every((ix, k) => !L[ix] || L[ix] === w[k])) { idx.forEach((ix, k) => { L[ix] = w[k]; }); return; } } });
+  for (let i = 0; i < L.length; i++) if (!L[i]) L[i] = ALPHA[Math.floor(Math.random() * ALPHA.length)];
+  const grid = el('div', { class: 'wg hide' });
+  const cells = L.map((ch, i) => { const t = el('div', { class: 'wc' }, ch); t.dataset.i = i; grid.append(t); return t; });
+  const chips = el('div', { class: 'wlist' }, ...words.map(w => el('span', { class: 'wchip' }, w)));
+  const info = el('div', { class: 'cginfo' }, 'Başla\'ya bas, sonra kelimeleri harflerin üzerinden parmağınla sürükleyerek işaretle (yatay ya da dikey).');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const close = openSheet('Kelime avı 🔤', grid, chips, info, go);
+  const sheet = grid.closest('.sheet'); grid.style.width = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40) + 'px';
+  let running = false, ended = false, start = null, sel = [], found = new Set(), t0 = 0, tm = 0, left = DUR;
+  const cellAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.dataset && t.dataset.i != null ? +t.dataset.i : null; };
+  const paint = () => { cells.forEach((t, i) => t.classList.toggle('sel', sel.includes(i))); };
+  const mark = i => { const sr = Math.floor(start / N), sc = start % N, r = Math.floor(i / N), c = i % N, dr = r - sr, dc = c - sc; sel = [];
+    if (Math.abs(dr) >= Math.abs(dc)) for (let k = 0; k <= Math.abs(dr); k++) sel.push((sr + k * Math.sign(dr || 1)) * N + sc);
+    else for (let k = 0; k <= Math.abs(dc); k++) sel.push(sr * N + sc + k * Math.sign(dc)); paint(); };
+  grid.addEventListener('pointerdown', e => { if (!running) return; const i = cellAt(e); if (i == null) return; start = i; try { grid.setPointerCapture(e.pointerId); } catch (x) {} mark(i); });
+  grid.addEventListener('pointermove', e => { if (start == null) return; const i = cellAt(e); if (i != null) mark(i); });
+  const check = () => { if (start == null) return; const str = sel.map(i => L[i]).join(''), rev = [...str].reverse().join('');
+    const w = words.find(x => !found.has(x) && (x === str || x === rev));
+    if (w) { found.add(w); sel.forEach(i => cells[i].classList.add('fnd')); [...chips.children].forEach(ch => { if (ch.textContent === w) ch.classList.add('ok'); }); if (found.size === words.length) finish(); }
+    start = null; sel = []; paint(); };
+  grid.addEventListener('pointerup', check); grid.addEventListener('pointercancel', () => { start = null; sel = []; paint(); });
+  const score = () => Math.min(50, found.size * 8 + (found.size === words.length ? Math.floor(left / 3) : 0));
+  const finish = () => { if (ended) return; ended = true; running = false; clearInterval(tm); const sc = score();
+    info.textContent = `${found.size}/${words.length} kelime bulundu → ${sc} puan 🔤 (en fazla 50)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; grid.classList.remove('hide'); running = true; t0 = Date.now();
+    tm = setInterval(() => { left = Math.max(0, DUR - Math.floor((Date.now() - t0) / 1000)); info.textContent = `Süre: ${left} sn · Bulunan: ${found.size}/${words.length}`; if (left <= 0) finish(); }, 250); };
+  const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
+}
+
+/* ---- Balon patlat: 30 sn. Balon +1, altın balon +3, bomba -3. Puan 0-80 ---- */
+function balloonGame(done) {
+  const cv = el('canvas', { class: 'cgame jgame' });
+  const info = el('div', { class: 'cginfo' }, 'Balonlara dokunup patlat! 🎈 +1, ⭐ altın balon +3, 💣 bomba -3. 30 saniyen var.');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const close = openSheet('Balon patlat 🎈', cv, info, go);
+  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400, d = Math.min(devicePixelRatio || 1, 2), DUR = 30, night = isNight();
+  cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.scale(d, d);
+  let bs = [], pops = [], score = 0, t = 0, spawn = 0, last = 0, raf = 0, running = false, shake = 0;
+  const COL = ['#ff7aa8', '#a98bff', '#6cc6ff', '#7fdc9a', '#ffb86b'];
+  const draw = () => {
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#fdeaf3'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save(); if (shake > 0) c.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
+    for (const b of bs) { c.strokeStyle = 'rgba(120,100,140,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(b.x, b.y + b.r * 1.2); c.quadraticCurveTo(b.x - 6, b.y + b.r * 2, b.x, b.y + b.r * 2.6); c.stroke();
+      c.fillStyle = b.k === 's' ? '#ffd54a' : b.k === 'x' ? '#3a3445' : b.col; c.beginPath(); c.ellipse(b.x, b.y, b.r, b.r * 1.2, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(b.x - b.r * .35, b.y - b.r * .45, b.r * .2, b.r * .3, .5, 0, 7); c.fill();
+      if (b.k !== 'b') { c.font = Math.floor(b.r * 1.1) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.k === 's' ? '⭐' : '💣', b.x, b.y); } }
+    c.restore();
+    for (const p of pops) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.bad ? '#e5484d' : '#ee5f86'; c.font = '800 18px Quicksand,system-ui'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(p.t, p.x, p.y); c.globalAlpha = 1; }
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.fillText('🎈 ' + score, 12, 24);
+    c.textAlign = 'right'; c.fillText(Math.max(0, Math.ceil(DUR - t)) + ' sn', W - 12, 24);
+  };
+  const step = ts => {
+    const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; t += dt; shake = Math.max(0, shake - dt);
+    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.28, .6 - t * .01); const q = Math.random();
+      bs.push({ x: 26 + Math.random() * (W - 52), y: H + 40, r: 20 + Math.random() * 8, v: 70 + t * 3 + Math.random() * 40, col: COL[Math.floor(Math.random() * COL.length)], k: q < .08 ? 's' : q < .22 ? 'x' : 'b' }); }
+    bs.forEach(b => { b.y -= b.v * dt; b.x += Math.sin((t + b.v) * 2) * 8 * dt; }); bs = bs.filter(b => b.y > -60);
+    pops.forEach(p => { p.y -= 34 * dt; p.l -= dt * 1.6; }); pops = pops.filter(p => p.l > 0);
+    draw(); if (t >= DUR) { running = false; finish(); return; } raf = requestAnimationFrame(step);
+  };
+  cv.addEventListener('pointerdown', e => { if (!running) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (Math.hypot(x - b.x, (y - b.y) / 1.2) < b.r * 1.25) {
+      const v = b.k === 's' ? 3 : b.k === 'x' ? -3 : 1; const before = score; score = Math.max(0, score + v);
+      pops.push({ x: b.x, y: b.y, l: 1, t: (v > 0 ? '+' : '') + (score - before || v), bad: v < 0 }); if (v < 0) shake = .3; bs.splice(i, 1); break; } } });
+  const finish = () => { const sc = Math.min(80, score); info.textContent = `Süre doldu! ${sc} puan 🎈 (en fazla 80)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Patlat patlat!'; running = true; last = performance.now(); raf = requestAnimationFrame(step); };
+  draw();
+  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
+}
+
+/* ---- Ritim hafıza (Simon): tavşanın gösterdiği renk/ses dizisini tekrar et. Her tur 5 puan, en fazla 60 ---- */
+function simonGame(done) {
+  const COLS = [['#ff7aa8', '❤️', 262], ['#a98bff', '💜', 330], ['#6cc6ff', '💙', 392], ['#7fdc9a', '💚', 523]];
+  const pads = el('div', { class: 'sg' }), info = el('div', { class: 'cginfo' }, 'Tavşan sırayla ışıkları yakacak. Sonra aynı sırayla dokun!');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const btns = COLS.map((cl, i) => { const b = el('button', { class: 'sp', type: 'button', style: `background:${cl[0]}`, 'aria-label': 'Düğme ' + (i + 1) }, cl[1]); b.onclick = () => press(i); pads.append(b); return b; });
+  const close = openSheet('Ritim hafıza 🎹', pads, info, go);
+  const ov = pads.closest('.overlay'); let ac = null, seq = [], idx = 0, rounds = 0, playing = true, over = true;
+  const alive = () => !ov || document.body.contains(ov);
+  const tone = f => { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .0001; o.connect(g); g.connect(ac.destination);
+    const n = ac.currentTime; g.gain.exponentialRampToValueAtTime(.25, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + .35); o.start(n); o.stop(n + .4); } catch (e) {} };
+  const flash = (i, ms = 320) => { btns[i].classList.add('lit'); tone(COLS[i][2]); setTimeout(() => btns[i].classList.remove('lit'), ms); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const showSeq = async () => { playing = true; info.textContent = 'Tavşan gösteriyor… 👀'; await wait(500); const gap = Math.max(260, 560 - seq.length * 22);
+    for (const i of seq) { if (!alive()) return; flash(i, gap - 120); await wait(gap); } if (!alive() || over) return; playing = false; idx = 0; info.textContent = `Sıra sende! Tur ${seq.length}`; };
+  const next = () => { seq.push(Math.floor(Math.random() * 4)); showSeq(); };
+  const press = i => { if (playing || over) return; flash(i, 200);
+    if (seq[idx] === i) { idx++; if (idx === seq.length) { rounds++; playing = true; info.textContent = `Harika! ${rounds} tur ✔️`; setTimeout(() => { if (alive() && !over) next(); }, 800); } }
+    else { over = true; const sc = Math.min(60, rounds * 5); info.textContent = `Yanlış sıra! ${rounds} tur tamamladın → ${sc} puan 🎹 (en fazla 60)`; go.hidden = false; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; } };
+  go.onclick = () => { go.hidden = true; seq = []; rounds = 0; over = false; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch (e) {} next(); };
+}
+
+/* ---- Oyun listesi, menü ve haftalık düello ---- */
+const GAMEDEF = [
+  { k: 'carrot', ic: '🥕', t: 'Havuç toplama', sub: '30 sn · 5 havuç = 1 öpücük borcu' },
+  { k: 'memory', ic: '🃏', t: 'Eşleştirme', sub: 'Çiftleri bul' },
+  { k: 'jump', ic: '🐰', t: 'Zıpla', sub: 'Platformlarda zıpla' },
+  { k: 'merge', ic: '🌸', t: 'Birleştir', sub: 'Aynı resimleri birleştir' },
+  { k: 'snake', ic: '🐍', t: 'Havuç yılanı', sub: 'Havuç ye, uzayıp git' },
+  { k: 'words', ic: '🔤', t: 'Kelime avı', sub: '60 sn · gizli kelimeler' },
+  { k: 'balloon', ic: '🎈', t: 'Balon patlat', sub: '30 sn · bombalardan kaç' },
+  { k: 'simon', ic: '🎹', t: 'Ritim hafıza', sub: 'Diziyi aynen tekrar et' },
+];
+const DK = GAMEDEF.map(g => g.k), GDEF = Object.fromEntries(GAMEDEF.map(g => [g.k, g]));
 const duelTot = (d, r) => d ? DK.reduce((n, k) => n + ((d[k] && d[k][r]) || 0), 0) : 0;
-function duelPanel() {
+const RUN = { carrot: carrotGame, memory: memoryGame, jump: jumpGame, merge: mergeGame, snake: snakeGame, words: wordsGame, balloon: balloonGame, simon: simonGame };
+function duelPanel(play, close) {
   const d = bunny && bunny.duel; if (!d) return el('div');
+  const me = role, ot = oth(role);
   const t = { admin: duelTot(d, 'admin'), reader: duelTot(d, 'reader') };
   const lead = t.admin === t.reader ? null : (t.admin > t.reader ? 'admin' : 'reader');
   const pen = d.penalty || 5;
   const row = r => el('div', { class: 'krow' },
-    el('span', { class: 'kn' }, nameOf(r) + (lead === r ? ' 👑' : ''), el('small', {}, `🥕${(d.carrot || {})[r] || 0} 🃏${(d.memory || {})[r] || 0} 🐰${(d.jump || {})[r] || 0} 🌸${(d.merge || {})[r] || 0}`)),
+    el('span', { class: 'kn' }, nameOf(r) + (lead === r ? ' 👑' : ''), el('small', {}, GAMEDEF.map(g => `${g.ic}${(d[g.k] || {})[r] || 0}`).join(' '))),
     el('b', {}, `${t[r]} puan`));
   const l = d.last;
   const lastTxt = !l ? 'Henüz biten bir hafta yok.' : l.loser
     ? `Geçen hafta: ${nameOf('admin')} ${l.admin} – ${l.reader} ${nameOf('reader')}. ${nameOf(l.loser)} +${l.penalty} 💋 borç yazıldı.`
     : `Geçen hafta: ${nameOf('admin')} ${l.admin} – ${l.reader} ${nameOf('reader')}. Berabere ya da biri hiç oynamadı, borç yazılmadı.`;
-  return el('div', { class: 'duel' },
+  const box = el('div', { class: 'duel' },
     el('h3', {}, 'Haftalık düello ⚔️'),
     el('p', { class: 'muted', style: 'margin:0' }, `Her oyunun bu haftaki en iyi puanı toplanır. Pazartesi 00:00'da hafta biter, geride kalan ${pen} 💋 borç yazılır. İkiniz de oynamadıysanız ya da puanlar eşitse kimseye borç yazılmaz.`),
     row('admin'), row('reader'),
-    el('div', { class: 'muted' }, lead ? `Şu an önde: ${nameOf(lead)} 👑` : (t.admin + t.reader ? 'Şu an berabere.' : 'Bu hafta henüz kimse oynamadı.')),
-    el('div', { class: 'muted' }, lastTxt));
+    el('div', { class: 'muted' }, lead ? `Şu an önde: ${nameOf(lead)} 👑` : (t.admin + t.reader ? 'Şu an berabere.' : 'Bu hafta henüz kimse oynamadı.')));
+  /* meydan okumalar */
+  const ch = (d.ch || []).slice().reverse().slice(0, 5);
+  if (ch.length) { box.append(el('h4', { class: 'dh' }, 'Meydan okumalar'));
+    ch.forEach(x => { const g = GDEF[x.kind] || { ic: '🎮', t: x.kind };
+      const mineSent = x.by === me;
+      const txt = x.status === 'beaten'
+        ? (mineSent ? `😤 ${nameOf(ot)} ${g.ic} ${g.t} oyununda hedefini geçti (${x.beaten_score} > ${x.target})` : `✅ ${nameOf(x.by)}'in ${g.ic} ${g.t} hedefini geçtin (${x.beaten_score} > ${x.target})`)
+        : (mineSent ? `⏳ ${nameOf(ot)}'e ${g.ic} ${g.t} için ${x.target} puan hedefi gönderdin` : `⚔️ ${nameOf(x.by)} sana meydan okudu: ${g.ic} ${g.t} ${x.target} puan, geçebilir misin?`);
+      const rowx = el('div', { class: 'chrow' }, el('span', {}, txt));
+      if (x.status === 'open' && !mineSent) rowx.append(el('button', { class: 'chip', type: 'button', onclick: () => { close(); play[x.kind](); } }, 'Oyna'));
+      box.append(rowx); }); }
+  const can = GAMEDEF.filter(g => ((d[g.k] || {})[me] || 0) > 0 && ((d[g.k] || {})[ot] || 0) <= ((d[g.k] || {})[me] || 0) && !(d.ch || []).some(x => x.status === 'open' && x.by === me && x.kind === g.k));
+  if (can.length) { box.append(el('h4', { class: 'dh' }, `${nameOf(ot)}'e meydan oku`), el('div', { class: 'chips' }, ...can.map(g =>
+    el('button', { class: 'chip', type: 'button', onclick: async e => { e.currentTarget.disabled = true;
+      try { const r = await bapi('challenge', { kind: g.k }); setBunny(r.bunny); note(r.dup ? 'Zaten açık bir meydan okuman var.' : r.already ? 'Zaten daha iyi puanı var 😄' : `Meydan okuma gönderildi ⚔️ ${nameOf(ot)}'e bildirim gitti`); close(); } catch (x) { note('Şu an ulaşılamadı.', true); } } }, `${g.ic} ${g.t} · ${(d[g.k] || {})[me]}`)))); }
+  /* geçmiş ve madalyalar */
+  const w = d.wins || { admin: 0, reader: 0 }, hs = d.hist || [];
+  box.append(el('h4', { class: 'dh' }, 'Geçmiş 🏅'),
+    el('div', { class: 'muted' }, `Haftalık galibiyet: ${nameOf('admin')} ${w.admin} · ${nameOf('reader')} ${w.reader}`));
+  if (d.streak && d.streak.n >= 2) box.append(el('div', { class: 'muted' }, `🔥 ${nameOf(d.streak.by)} ${d.streak.n} hafta üst üste kazandı`));
+  const lastW = hs.length ? hs[hs.length - 1].winner : null; if (lastW) box.append(el('div', { class: 'muted' }, `🏅 Geçen haftanın şampiyonu: ${nameOf(lastW)}`));
+  hs.slice().reverse().slice(0, 4).forEach(h => box.append(el('div', { class: 'muted' }, `${h.week.slice(8)}.${h.week.slice(5, 7)} haftası: ${nameOf('admin')} ${h.admin} – ${h.reader} ${nameOf('reader')} · ${h.winner ? nameOf(h.winner) + ' kazandı' : 'berabere'}`)));
+  box.append(el('div', { class: 'muted' }, lastTxt));
+  return box;
 }
 function gamesSheet(play) {
   let close;
-  const card = (ic, t, sub, fn) => el('button', { class: 'gcard', type: 'button', onclick: () => { close(); fn(); } }, el('span', { class: 'gi' }, ic), el('span', {}, el('b', {}, t), el('small', {}, sub)));
-  close = openSheet('Oyunlar 🎮', el('div', { class: 'gcards' },
-    card('🥕', 'Havuç toplama', '30 saniye · her 5 havuç 1 öpücük borcu yazar', play.carrot),
-    card('🃏', 'Eşleştirme kartları', 'Çiftleri bul · borç yazmaz, düelloya sayılır', play.memory),
-    card('🐰', 'Zıpla', 'Platformlarda zıpla, kalp ve yıldız topla · düelloya sayılır', play.jump),
-    card('🌸', 'Birleştir', 'Aynı resimleri kaydırıp birleştir · düelloya sayılır', play.merge)), duelPanel());
+  const card = g => el('button', { class: 'gcard', type: 'button', onclick: () => { close(); play[g.k](); } }, el('span', { class: 'gi' }, g.ic), el('span', {}, el('b', {}, g.t), el('small', {}, g.sub)));
+  close = openSheet('Oyunlar 🎮', el('div', { class: 'gcards' }, ...GAMEDEF.map(card)), duelPanel(play, () => close()));
 }
 
 /* ---- Konum kartı: ikimiz de kendi telefonumuzdan açıp kapatır; konum yalnızca uygulama açıkken güncellenir ---- */
@@ -2206,15 +2395,15 @@ function bunnyView() {
   const afterGame = async (kind, score) => {
     try {
       const r = await bapi('game', { score, kind }); setBunny(r.bunny);
-      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : kind === 'jump' ? 'Ne kadar yükseğe çıktım! 🐰' : kind === 'merge' ? 'Çok güzel birleştirdin! 🌸' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
-      const duel = r.best ? ' Düello puanın güncellendi ⚔️' : '';
+      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : kind === 'jump' ? 'Ne kadar yükseğe çıktım! 🐰' : kind === 'merge' ? 'Çok güzel birleştirdin! 🌸' : kind === 'snake' ? 'Sss… çok uzadım! 🐍' : kind === 'words' ? 'Kelimeleri buldun, çok zekisin! 🔤' : kind === 'balloon' ? 'Pat pat pat! 🎈' : kind === 'simon' ? 'Ne güzel hatırlıyorsun! 🎹' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
+      const duel = (r.best ? ' Düello puanın güncellendi ⚔️' : '') + (r.beat ? ' Meydan okumayı geçtin ⚔️✅' : '');
       note(kind !== 'carrot' ? `${score} puan aldın!${duel}`
         : (r.kisses ? `${score} havuç topladın! Borcuna +${r.kisses} öpücük yazıldı 💋 (buluşunca ödersin 😘)${duel}` : `${score} havuç topladın. Her 5 havuç 1 öpücük 💋${duel}`));
     } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
   };
   gameBtn.onclick = () => {
     if (isSleeping()) { note('Uyuyor, uyandırmayalım 😴'); return; }
-    gamesSheet({ carrot: () => carrotGame(sc => afterGame('carrot', sc)), memory: () => memoryGame(sc => afterGame('memory', sc)), jump: () => jumpGame(sc => afterGame('jump', sc)), merge: () => mergeGame(sc => afterGame('merge', sc)) });
+    const play = {}; DK.forEach(k => { play[k] = () => RUN[k](sc => afterGame(k, sc)); }); gamesSheet(play);
   };
   const putToBed = async (fromDrag) => {
     const p = me.pet;
