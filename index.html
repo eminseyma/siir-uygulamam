@@ -1193,8 +1193,63 @@ const DANCE_SAY = ['Dans zamanı! 💃', 'La la laa ♪', 'Bak nasıl dönüyoru
 const CHEER = ['Yaşasın! 🎉', 'Hoplaaa!', 'Çok eğleniyorum!'];
 const FOOD_SAY = { carrot: 'Havuç en sevdiğim! 🥕', lettuce: 'Çıtır çıtır marul 🥬', apple: 'Tatlı elma, bayıldım! 🍎', broccoli: 'Brokoli de güzelmiş 🥦', cucumber: 'Ne serinletti! 🥒', hay: 'Kuru ot, klasik! 🌾', strawberry: 'Çilek! Bayıldım! 🍓' };
 const DANCE = ['front', 'sing', 'back', 'sing'];
+/* ---- Zeki tavşan: bildiklerinden konuşur (kim besledi, borç, buluşma, mesafe, pil, hava, düello, saat) ---- */
+const FOOD_LBL = { carrot: 'havuç', lettuce: 'marul', apple: 'elma', broccoli: 'brokoli', cucumber: 'salatalık', hay: 'kuru ot', strawberry: 'çilek' };
+const OUTFIT_SAY = { gingham: 'kareli elbisem', night: 'gece elbisem', princess: 'prenses elbisem', strawberry: 'çilekli elbisem', gardener: 'bahçıvan tulumum' };
+const relL = d => rel(d).replace(' sa ', ' saat ').replace(' dk ', ' dakika ');
+function smartLines() {
+  const B = bunny; if (!B || !role) return [];
+  const L = [], me = role, ot = oth(role), on = nameOf(ot), who = r => r === me ? 'Sen' : nameOf(r);
+  const hrs = d => d ? (Date.now() - new Date(d)) / 3.6e6 : null;
+  const fa = hrs(B.last_fed_at), pa = hrs(B.last_pet_at);
+  if (fa != null && fa < 30 && B.last_fed_by) L.push(`${who(B.last_fed_by)} bana ${relL(B.last_fed_at)} ${FOOD_LBL[B.last_food] || 'havuç'} ${B.last_fed_by === me ? 'yedirdin' : 'yedirdi'} 😋`);
+  if (pa != null && pa < 30 && B.last_pet_by) L.push(`${who(B.last_pet_by)} beni en son ${relL(B.last_pet_at)} ${B.last_pet_by === me ? 'sevdin' : 'sevdi'} ♥`);
+  const F = B.feeds || {}, Pt = B.pets || {};
+  if ((F.admin || 0) + (F.reader || 0) >= 6) { const lead = F.admin > F.reader * 1.4 ? 'admin' : F.reader > F.admin * 1.4 ? 'reader' : null;
+    if (lead === me) L.push('Bana en çok yemeği sen yediriyorsun 🥕 Öpücük borcunun neden arttığını anladın mı? 😏');
+    else if (lead) L.push(`Bana en çok yemeği ${on} yediriyor 🥕 Sen de arada ver, kıskanmasın 😜`); }
+  if ((Pt.admin || 0) + (Pt.reader || 0) >= 6) { const lead = Pt.admin > Pt.reader * 1.4 ? 'admin' : Pt.reader > Pt.admin * 1.4 ? 'reader' : null;
+    if (lead === me) L.push(`Beni en çok sen seviyorsun ♥ ${on} de gelsin biraz 😜`); else if (lead) L.push(`Beni en çok ${on} seviyor ♥ Sen de gel, okşa beni 🥺`); }
+  const theirs = []; if (B.last_fed_by === ot && B.last_fed_at) theirs.push(B.last_fed_at); if (B.last_pet_by === ot && B.last_pet_at) theirs.push(B.last_pet_at);
+  if (theirs.length) { const h = Math.min(...theirs.map(hrs)); if (h > 48) L.push(`${on} beni ${Math.floor(h / 24)} gündür görmedi 🥺 Ona söyler misin?`); else if (h > 20) L.push(`${on} dünden beri uğramadı, onu özledim 🥺`); }
+  const K = B.kiss || {};
+  if (K[me] >= 8) L.push(`Senin öpücük borcun ${Math.floor(K[me])} 💋 olmuş, buluşunca hazırlıklı ol 😳`);
+  if (K[ot] >= 8) L.push(`Öpücük bankasında ${on} için ${Math.floor(K[ot])} 💋 birikmiş, tahsil etmeyi unutma 😜`);
+  if (B.meet) { const dd = Math.round((new Date(B.meet + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5);
+    if (dd === 0) L.push('Bugün buluşuyorsunuz!! 🎉 Çok heyecanlıyım!');
+    else if (dd === 1) L.push('Yarın buluşuyorsunuz! Heyecandan uyuyamayacağım 🥹');
+    else if (dd >= 2 && dd <= 7) L.push(`Buluşmaya ${dd} gün kaldı! 🥰 Günleri sayıyorum`);
+    else if (dd > 7 && dd <= 90) L.push(`Buluşmaya ${dd} gün var 📅 Ben sayıyorum, sen merak etme`); }
+  if (typeof LOC !== 'undefined' && LOC.d) { const a = LOC.d[me], b = LOC.d[ot];
+    if (a && b && a.lat != null && b.lat != null) { const km = kmBetween(a, b);
+      if (km < 1.5) L.push('Şu an yan yanasınız galiba! 🥹💖');
+      else if (km < 30) L.push(`Aranızda sadece ${Math.round(km)} km var, hemen buluşun! 🏃`);
+      else if (km >= 100) L.push(`Aranızda ${Math.round(km)} km var 🥺 ama kalpleriniz yan yana ♥`); }
+    if (b && b.battery != null && b.battery <= 20 && !b.charging) L.push(`${on} telefonunun pili %${b.battery}! Şarja takmasını söyler misin? 🔋`);
+    if (a && a.battery != null && a.battery <= 15 && !a.charging) L.push(`Senin telefonunun pili %${a.battery}! Şarja tak, seni kaybetmeyeyim 🔋`);
+    if (b && b.temp != null && b.temp <= 5) L.push(`${on} orada ${b.temp}° üşümesin, kalın giyinsin 🧣`);
+    if (b && b.temp != null && b.temp >= 32) L.push(`${on} orada ${b.temp}° çok sıcak, bol su içsin 💧`); }
+  const D = B.duel; if (D) { const t = r => ['carrot', 'memory', 'jump', 'merge'].reduce((n, k) => n + ((D[k] && D[k][r]) || 0), 0), tm = t(me), to = t(ot);
+    if (tm + to > 0) { if (tm < to) L.push(`Düelloda ${to - tm} puan geridesin 😏 Bir oyun oynasana!`); else if (tm > to) L.push(`Bu hafta düelloda öndesin 👑 ama ${on} yetişebilir!`); else L.push('Düello berabere! 🤝 Kim önce oynarsa o öne geçer'); } }
+  if (OUTFIT_SAY[B.outfit]) L.push(`Bu ${OUTFIT_SAY[B.outfit]} bana çok yakışmış değil mi? ✨`);
+  const h = new Date().getHours(), dw = new Date().getDay();
+  if (h >= 6 && h < 10) L.push('Günaydın! Kahvaltı yaptın mı? 🥞', 'Güne güzel başla, ben buradayım ☀️');
+  else if (h >= 12 && h < 14) L.push('Öğle oldu, bir şeyler yedin mi? 🍽️');
+  else if (h >= 17 && h < 20) L.push('Akşam oluyor, bugün nasıl geçti? 🌇');
+  else if (h >= 22 || h < 1) L.push('Geç oldu, uyumayacak mısın? 😴', 'Tatlı rüyalar görmek için yatmalısın 🌙');
+  else if (h >= 1 && h < 5) L.push('Bu saatte uyanık mısın? 🌙 Biraz uyu artık, sağlığına dikkat!');
+  if (dw === 5) L.push('Yarın hafta sonu! 🎉'); if (dw === 0) L.push('Pazar günü hep biraz tembellik 😴');
+  return L;
+}
+LINES.ok.push('Bugün hava nasıl, dışarı çıktın mı? 🌤️', 'Su içtin mi? 💧', 'Bir şarkı söyleyeyim mi? 🎵', 'Seni düşünüyordum…', 'Birlikte oyun oynayalım mı? 🎮', 'Dolabımda yeni kıyafet var mı acaba? 👗', 'Yanımda olduğun için mutluyum', 'Bugün kimi daha çok seviyorum biliyor musun? Seni! 🤭', 'Odamı beğendin mi? 🏡', 'Dışarısı nasıl, üşüyor musun?');
+LINES.happy.push('Bugün her şey çok güzel! ✨', 'Kalbim pıt pıt atıyor ♥', 'Havuç tarlasında koşmak gibi bir his…', 'Sizi görünce içim ısınıyor 🥰', 'Bir kalp yapsam kabul eder misin? 💞', 'Siz gülünce ben de gülüyorum 😊');
+LINES.sleepy.push('Esniyorum… aaah 🥱', 'Yatağım beni çağırıyor…', 'Bir gözüm kapanıyor bile…');
+LINES.hungry.push('Havuç rüyası gördüm, uyanınca yok 😭', 'Mideme hoşgeldin diyecek bir şey var mı? 🥕', 'Karnımdan müzik çıkıyor…');
+LINES.sulk.push('Bana bakmıyorsun bile…', 'Küsmedim… biraz küstüm 😤', 'Bir okşama her şeyi düzeltir.');
+
 const sayFor = mood => {
   const h = new Date().getHours();
+  if (mood === 'ok' || mood === 'happy') { const sl = smartLines(); if (sl.length && Math.random() < .6) return pick(sl); }
   if ((mood === 'ok' || mood === 'happy') && Math.random() < .25) return h < 11 ? 'Günaydın! ☀️' : h >= 18 ? 'İyi akşamlar 🌙 Bugün nasıldı?' : 'Bir şeyler yedin mi? 🍽️';
   return pick(LINES[mood]);
 };
@@ -1537,6 +1592,29 @@ function syncPetLayer() {
   }
   if (petLayer) { petLayer.hidden = !show; if (show) startPets(); }
 }
+
+
+/* ---- Karşılama: uygulamaya dönünce, ne kadar uzak kaldığına göre selam verir ---- */
+let lastGreet = 0;
+function greetCheck() {
+  if (!code || !role || !bunny || document.hidden) return;
+  const now = Date.now(), prev = +(store.get('lastseen') || 0);
+  store.set('lastseen', String(now));
+  const away = prev ? (now - prev) / 6e4 : 0;
+  if (!prev || away < 30 || now - lastGreet < 20 * 60e3 || isSleeping()) return;
+  lastGreet = now;
+  const h = new Date().getHours();
+  const t = away > 4320 ? pick(['Nerelerdeydin?! Seni çok özledim! 🥺💖', 'Sonunda geldin! Günlerdir bekliyorum 😭♥'])
+    : away > 1440 ? pick(['Dünden beri yoktun, seni özledim! 🥹', 'Hoş geldin! Neredeydin bu kadar? 🥺'])
+    : away > 480 ? pick(['Hoş geldin! Seni bekliyordum ♥', 'Geldin! Çok sevindim 🥰'])
+    : h < 11 ? 'Günaydın! ☀️ Seni gördüm, günüm güzel başladı' : h >= 19 ? 'İyi akşamlar 🌙 Hoş geldin!' : pick(['Tekrar merhaba! 😊', 'Geri döndün! Yine buradayım 🐰']);
+  const p = [...pets].find(x => x.el && x.el.offsetParent !== null && x.bub.hidden);
+  if (!p) return;
+  setTimeout(() => { if (p.mode === 'held' || isSleeping()) return; p.set('jump', .6); p.jn = away > 1440 ? 4 : 2; p.burst(away > 480 ? 8 : 4); p.say(t, 4600); }, 1300);
+}
+setInterval(() => { if (!document.hidden && code && bunny) store.set('lastseen', String(Date.now())); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(greetCheck, 1800); });
+setTimeout(greetCheck, 4500);
 
 /* ---- Hava durumu: yağmurda şemsiye, karda kar (Open-Meteo, anahtarsız) ---- */
 const WX = { kind: 'clear', at: 0, temp: null };
