@@ -1720,45 +1720,94 @@ const lvT = k => ' · Sv.' + glv(k);
 const barEl = (cur, lo, hi) => el('span', { class: 'lvbar' }, el('i', { style: `width:${Math.round(100 * Math.min(1, Math.max(0, (cur - lo) / Math.max(1, hi - lo))))}%` }));
 
 function carrotGame(done) {
-  const o = curOutfit(), DUR = 30, LV = Math.min(glv('carrot'), 15), SPD = 1 + (LV - 1) * .06;
+  const o = curOutfit(), LV = Math.min(glv('carrot'), 15), SPD = 1 + (LV - 1) * .06;
   const imgs = {}; const ld = n => { if (!imgs[n]) { const i = new Image(); i.src = bodyUrl(o, n); imgs[n] = i; } return imgs[n]; };
   const carrotImg = new Image(); carrotImg.src = sprUrl('carrot_item');
-  const cv = el('canvas', { class: 'cgame' }); const info = el('div', { class: 'cginfo' }, 'Tavşanı parmağınla sağa sola kaydır, havuçları yakala! 30 saniyen var.');
+  const cv = el('canvas', { class: 'cgame' });
+  const info = el('div', { class: 'cginfo' }, 'Tavşanı kaydır, havuçları yakala! 🥕 +1, ✨ altın havuç +5, 🐛 böcekten kaç (−2). Üst üste yakalarsan kombo çarpanı artar. 🧲 mıknatıs, ❄️ yavaşlatma, ⭐ çift puan, ⏱️ +5 sn.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   let close = openSheet('Havuç toplama 🥕' + lvT('carrot'), cv, info, go), raf = 0, running = false;
   const sheet = cv.closest('.sheet');
-  const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 380; const d = Math.min(devicePixelRatio || 1, 2);
+  const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400; const d = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; const c = cv.getContext('2d'); c.scale(d, d); c.imageSmoothingEnabled = false;
-  const SC = 1.3, bw = SPR.walk0[0] * SC, bh = SPR.walk0[1] * SC;
-  let bx = W / 2, tx = W / 2, dir = 1, score = 0, t = 0, spawn = 0, items = [], fr = 0, last = 0, pops = [];
+  const SC = 1.3, bw = SPR.walk0[0] * SC, bh = SPR.walk0[1] * SC, night = isNight();
+  let DUR = 30, bx = W / 2, tx = W / 2, dir = 1, score = 0, t = 0, spawn = 0, items = [], fr = 0, last = 0, pops = [], parts = [], combo = 0, bestCombo = 0, caught = 0, flash = 0, shake = 0, nextPow = 7;
+  const fx = { magnet: 0, slow: 0, dbl: 0 };
+  const clouds = Array.from({ length: 4 }, (_, i) => ({ x: Math.random() * W, y: 40 + i * 55 + Math.random() * 20, s: .6 + Math.random() * .8, v: 6 + Math.random() * 8 }));
+  const mult = () => (1 + Math.min(3, Math.floor(combo / 5))) * (fx.dbl > 0 ? 2 : 1);
   const move = e => { const r = cv.getBoundingClientRect(); tx = Math.max(bw / 2, Math.min(W - bw / 2, e.clientX - r.left)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
+  const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: 1, col }); } };
+  const pop = (x, y, txt, col = '#ee5f86') => pops.push({ x, y, l: 1, t: txt, col });
+  const itemDraw = it => {
+    c.save(); c.translate(it.x, it.y);
+    if (it.k === 'c' || it.k === 'g') {
+      if (it.k === 'g') { const g = c.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, 'rgba(255,220,90,.9)'); g.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.fill(); }
+      c.rotate(it.r); const w = 24 * (it.k === 'g' ? 1.7 : 1.4), h = 33 * (it.k === 'g' ? 1.7 : 1.4); c.drawImage(carrotImg, -w / 2, -h / 2, w, h);
+      if (it.k === 'g') { c.rotate(-it.r); c.font = '16px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✨', 14, -16); }
+    } else {
+      if (it.k !== 'b') { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill(); c.strokeStyle = '#c9b5e8'; c.lineWidth = 2; c.stroke(); }
+      c.font = (it.k === 'b' ? 28 : 22) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ b: '🐛', m: '🧲', s: '❄️', x: '⭐', t: '⏱️' }[it.k], 0, 1);
+    }
+    c.restore();
+  };
   const draw = () => {
-    const g = c.createLinearGradient(0, 0, 0, H); const night = isNight();
-    g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#f3e9ff'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = night ? '#2f4a45' : '#9fd49a'; c.fillRect(0, H - 34, W, 34);
-    for (const it of items) { const w = 24 * 1.4, h = 33 * 1.4; c.save(); c.translate(it.x, it.y); c.rotate(it.r); c.drawImage(carrotImg, -w / 2, -h / 2, w, h); c.restore(); }
-    const n = running && Math.abs(tx - bx) > 2 ? 'walk' + (fr % 4) : 'front'; const im = ld(n === 'front' ? 'front' : n); const [sw, sh] = SPR[n];
+    c.save(); if (shake > 0) c.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, night ? '#2a2145' : fx.slow > 0 ? '#bfe9ff' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#f3e9ff'); c.fillStyle = g; c.fillRect(-10, -10, W + 20, H + 20);
+    c.fillStyle = night ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.8)';
+    for (const cl of clouds) { c.beginPath(); c.ellipse(cl.x, cl.y, 26 * cl.s, 11 * cl.s, 0, 0, 7); c.ellipse(cl.x + 16 * cl.s, cl.y + 3, 18 * cl.s, 9 * cl.s, 0, 0, 7); c.ellipse(cl.x - 15 * cl.s, cl.y + 4, 16 * cl.s, 8 * cl.s, 0, 0, 7); c.fill(); }
+    c.fillStyle = night ? '#27403c' : '#b9e3b3'; c.beginPath(); c.ellipse(W * .25, H - 30, W * .5, 38, 0, Math.PI, 0); c.ellipse(W * .8, H - 30, W * .45, 30, 0, Math.PI, 0); c.fill();
+    c.fillStyle = night ? '#2f4a45' : '#9fd49a'; c.fillRect(-10, H - 34, W + 20, 44);
+    for (const it of items) itemDraw(it);
+    if (fx.magnet > 0) { c.strokeStyle = 'rgba(160,120,255,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(bx, H - 30 - bh / 2, 120, 0, 7); c.stroke(); }
+    const n = running && Math.abs(tx - bx) > 2 ? 'walk' + (fr % 4) : 'front'; const im = ld(n); const [sw, sh] = SPR[n];
     c.save(); c.translate(bx, H - 30); if (n !== 'front' && dir < 0) c.scale(-1, 1);
     const ot = OUT[o] && OUT[o][n], iw = (ot ? ot[0] : sw) * SC, ih = (ot ? ot[1] : sh) * SC, dr = (ot ? ot[2] : 0) * SC;
     if (im.complete) c.drawImage(im, -iw / 2, -ih + dr, iw, ih); c.restore();
-    for (const p of pops) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = '#ee5f86'; c.font = '700 16px Quicksand,system-ui'; c.fillText('+1', p.x, p.y); c.globalAlpha = 1; }
-    c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'left'; c.fillText('🥕 ' + score, 12, 24); c.textAlign = 'right'; c.fillText(Math.max(0, Math.ceil(DUR - t)) + ' sn', W - 12, 24);
+    for (const p of parts) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.col; c.fillRect(p.x - 2, p.y - 2, 4, 4); c.globalAlpha = 1; }
+    for (const p of pops) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.col; c.font = '800 17px Quicksand,system-ui'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(p.t, p.x, p.y); c.globalAlpha = 1; }
+    c.restore();
+    if (flash > 0) { c.fillStyle = `rgba(229,72,77,${flash * .35})`; c.fillRect(0, 0, W, H); }
+    c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'left'; c.fillText('🥕 ' + score, 12, 24);
+    c.textAlign = 'right'; c.fillText(Math.max(0, Math.ceil(DUR - t)) + ' sn', W - 12, 24);
+    const m = mult(); if (running && (combo >= 5 || fx.dbl > 0)) { c.textAlign = 'center'; c.fillStyle = '#ee5f86'; c.font = '800 18px Quicksand,system-ui'; c.fillText('x' + m + (combo ? ' · ' + combo + ' kombo' : ''), W / 2, 24); }
+    let ix = 12; c.textAlign = 'left'; c.font = '14px Quicksand,system-ui'; c.fillStyle = night ? '#fff' : '#7a3a55';
+    for (const [k, e] of [['magnet', '🧲'], ['slow', '❄️'], ['dbl', '⭐']]) if (fx[k] > 0) { c.fillText(e + Math.ceil(fx[k]), ix, 46); ix += 44; }
+  };
+  const spawnItem = () => {
+    const lvB = Math.min(.1 + t * .003 + (LV - 1) * .006, .24); let k = 'c'; const q = Math.random();
+    if (t > nextPow) { k = ['m', 's', 'x', 't'][Math.floor(Math.random() * 4)]; nextPow = t + 8 + Math.random() * 5; }
+    else if (q < .07) k = 'g'; else if (q < .07 + lvB) k = 'b';
+    items.push({ k, x: 18 + Math.random() * (W - 36), y: -24, v: (120 + t * 4.5 + Math.random() * 40) * SPD * (k === 'g' ? 1.25 : 1), r: (Math.random() - .5) * .8 });
   };
   const step = ts => {
     const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; t += dt; fr = Math.floor(t * 10);
-    const dx = tx - bx; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; bx += Math.sign(dx) * Math.min(Math.abs(dx), 330 * dt); }
-    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.38 - (LV - 1) * .015, (.85 - t * .016) / (1 + (LV - 1) * .05)); items.push({ x: 16 + Math.random() * (W - 32), y: -20, v: (120 + t * 4.5 + Math.random() * 40) * SPD, r: (Math.random() - .5) * .8 }); }
-    for (const it of items) { it.y += it.v * dt; it.r += dt * .5; }
-    items = items.filter(it => { if (it.y > H - 30 - bh * .75 && it.y < H - 20 && Math.abs(it.x - bx) < bw * .45) { score++; pops.push({ x: it.x, y: it.y, l: 1 }); return false; } return it.y < H + 20; });
-    pops.forEach(p => { p.y -= 30 * dt; p.l -= dt * 1.6; }); pops = pops.filter(p => p.l > 0);
+    for (const k in fx) fx[k] = Math.max(0, fx[k] - dt); flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt);
+    clouds.forEach(cl => { cl.x += cl.v * dt; if (cl.x > W + 40) cl.x = -40; });
+    const dx = tx - bx; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; bx += Math.sign(dx) * Math.min(Math.abs(dx), 340 * dt); }
+    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.34 - (LV - 1) * .012, (.8 - t * .014) / (1 + (LV - 1) * .05)); spawnItem(); if (t > 18 && Math.random() < .25) spawnItem(); }
+    const vs = fx.slow > 0 ? .5 : 1;
+    for (const it of items) { it.y += it.v * vs * dt; it.r += dt * .5; if (fx.magnet > 0 && (it.k === 'c' || it.k === 'g') && Math.hypot(it.x - bx, it.y - (H - 30)) < 130) it.x += Math.sign(bx - it.x) * Math.min(Math.abs(bx - it.x), 170 * dt); }
+    items = items.filter(it => {
+      if (it.y > H - 30 - bh * .75 && it.y < H - 18 && Math.abs(it.x - bx) < bw * .45) {
+        if (it.k === 'c' || it.k === 'g') { const v = (it.k === 'g' ? 5 : 1) * mult(); score += v; caught++; combo++; bestCombo = Math.max(bestCombo, combo); pop(it.x, it.y - 10, '+' + v, it.k === 'g' ? '#e0a800' : '#ee5f86'); burst(it.x, it.y, it.k === 'g' ? '#ffd45e' : '#f59a3d', it.k === 'g' ? 14 : 7); if (combo > 0 && combo % 5 === 0) pop(bx, H - 90, 'KOMBO x' + mult() + '!', '#a98bff'); }
+        else if (it.k === 'b') { score = Math.max(0, score - 2); combo = 0; flash = 1; shake = .3; pop(it.x, it.y - 10, '−2', '#e5484d'); burst(it.x, it.y, '#7c5a3a', 10); }
+        else { if (it.k === 'm') fx.magnet = 7; else if (it.k === 's') fx.slow = 6; else if (it.k === 'x') fx.dbl = 7; else { DUR += 5; pop(it.x, it.y - 10, '+5 sn', '#6cc6ff'); } burst(it.x, it.y, '#a98bff', 12); if (it.k !== 't') pop(it.x, it.y - 10, { m: 'Mıknatıs!', s: 'Yavaş!', x: 'Çift puan!' }[it.k], '#a98bff'); }
+        return false;
+      }
+      if (it.y >= H - 18) { if (it.k === 'c' || it.k === 'g') combo = 0; return false; }
+      return true;
+    });
+    pops.forEach(p => { p.y -= 32 * dt; p.l -= dt * 1.4; }); pops = pops.filter(p => p.l > 0);
+    parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.l -= dt * 1.8; }); parts = parts.filter(p => p.l > 0);
     draw();
     if (t >= DUR) { running = false; finish(); return; }
     raf = requestAnimationFrame(step);
   };
   const finish = () => { const k = Math.min(8, Math.floor(score / 5));
-    info.textContent = `Süre doldu! ${score} havuç 🥕 → ${k} öpücük borcu 💋 (her 5 havuç 1 öpücük, en fazla 8)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(score); }; };
-  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Havuçları yakala!'; running = true; last = performance.now(); raf = requestAnimationFrame(step); };
+    info.textContent = `Süre doldu! ${score} puan 🥕 (${caught} havuç, en iyi kombo ${bestCombo}) → ${k} öpücük borcu 💋 (her 5 puan 1 öpücük, tek oyunda en fazla 8)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(score); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Havuçları yakala, böceklerden kaç!'; running = true; last = performance.now(); raf = requestAnimationFrame(step); };
   draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
@@ -2066,7 +2115,7 @@ function simonGame(done) {
 
 /* ---- Oyun listesi, menü ve haftalık düello ---- */
 const GAMEDEF = [
-  { k: 'carrot', ic: '🥕', t: 'Havuç toplama', sub: '30 sn · 5 havuç = 1 öpücük borcu' },
+  { k: 'carrot', ic: '🥕', t: 'Havuç toplama', sub: 'Kombo, altın havuç, güçlendiriciler' },
   { k: 'memory', ic: '🃏', t: 'Eşleştirme', sub: 'Çiftleri bul' },
   { k: 'jump', ic: '🐰', t: 'Zıpla', sub: 'Platformlarda zıpla' },
   { k: 'merge', ic: '🌸', t: 'Birleştir', sub: 'Aynı resimleri birleştir' },
