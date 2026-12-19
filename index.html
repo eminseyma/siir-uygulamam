@@ -340,6 +340,7 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .lvbar{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose2),var(--rose-deep));border-radius:99px}
 .gcard .glv{color:var(--rose-deep);font-weight:800}
 .pet-ac{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.swatch{display:block;width:44px;height:44px;border-radius:50%;border:3px solid var(--line);box-shadow:inset 0 0 0 3px #fff8}
 .wd-grid.acc .wd-pic{align-items:center;font-size:1.8rem}.wd-pic .acc-ic{width:56px;height:auto;image-rendering:pixelated}
 .wd-item.locked{opacity:.5;filter:grayscale(.8)}
 .duel{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
@@ -1170,6 +1171,9 @@ const ACC_SZ = {"hat_party":[10,9],"hat_crown":[9,6],"hat_top":[10,7],"hat_flowe
 const ACC_K = 1.5;
 /* poz: [şapka x, şapka taban y, şapka dönüş°, toka x, toka y, toka dönüş°] (özgün kutu pikselleri) */
 const ACC_AN = {"front":[24,30,0,32,15,10],"back":[22,28,0,28,14,10],"sit":[37,27,10,37,11,10],"sleep":[34,23,-15,45,20,0],"sing":[22,29,0,30,15,10],"jump":[41,20,22,26,6,0],"peek":[16,28,0,20,12,10],"carrot":[26,22,0,31,12,10],"walk0":[40,24,18,29,9,10],"walk1":[41,26,18,30,9,10],"walk2":[40,25,18,29,9,10],"walk3":[40,25,18,29,9,10]};
+/* fiyonk rengi: tavşanın kendi pembe fiyonku, çizimdeki fiyonk pikselleri üstüne renk filtresiyle boyanır */
+const BOWS = [['pink', 'Pembe', '#f39fb1', ''], ['blue', 'Mavi', '#6cc6ff', 'hue-rotate(220deg)'], ['purple', 'Mor', '#a98bff', 'hue-rotate(290deg)'], ['yellow', 'Sarı', '#ffd45e', 'hue-rotate(65deg) brightness(1.08)'],
+  ['green', 'Yeşil', '#7fdc9a', 'hue-rotate(150deg)'], ['red', 'Kırmızı', '#e5484d', 'hue-rotate(12deg) saturate(1.5) brightness(.88)'], ['white', 'Beyaz', '#ffffff', 'saturate(.12) brightness(1.12)'], ['black', 'Siyah', '#3a3445', 'grayscale(1) brightness(.4)']];
 const curAcc = () => (bunny && bunny.acc) || {};
 const accUrl = (slot, id) => `bunny/acc/${slot}_${id}.png`;
 const curOutfit = () => (bunny && OUT[bunny.outfit]) ? bunny.outfit : 'classic';
@@ -1333,10 +1337,12 @@ class Pet {
     Object.assign(this.img.style, { position: 'absolute', left: '50%', bottom: -dr * this.s + 'px', width: iw * this.s + 'px', height: ih * this.s + 'px', marginLeft: -iw * this.s / 2 + 'px' });
   }
   accLayout(f) {
-    const a = curAcc(), an = ACC_AN[this.cur], key = an ? `${this.cur}|${f}|${a.hat || ''}|${a.clip || ''}` : '';
+    const a = curAcc(), an = ACC_AN[this.cur], key = an ? `${this.cur}|${f}|${a.hat || ''}|${a.clip || ''}|${a.bow || ''}` : '';
     if (key === this.ack) return; this.ack = key; this.ac.textContent = '';
     if (!an) return;
-    const w = SPR[this.cur][0], S = this.s;
+    const w = SPR[this.cur][0], h = SPR[this.cur][1], S = this.s, bw = BOWS.find(b => b[0] === a.bow);
+    if (bw && bw[3]) { const bi = el('img', { alt: '', src: `bunny/bow/${this.cur}.png`, draggable: 'false' });
+      Object.assign(bi.style, { position: 'absolute', left: '0', top: '0', width: w * S + 'px', height: h * S + 'px', filter: bw[3], transform: `scaleX(${f})`, transformOrigin: '50% 50%', imageRendering: 'pixelated', pointerEvents: 'none' }); this.ac.append(bi); }
     [['hat', an[0], an[1], an[2]], ['clip', an[3], an[4], an[5]]].forEach(([slot, ax, ay, rot]) => {
       const id = a[slot]; if (!id || !ACC_SZ[slot + '_' + id]) return;
       const [iw, ih] = ACC_SZ[slot + '_' + id], W = iw * ACC_K * S, H = ih * ACC_K * S, x = (f < 0 ? w - ax : ax) * S;
@@ -2458,7 +2464,11 @@ function bunnyView() {
       try { setBunny((await bapi('acc', { slot, id })).bunny); const p = me.pet; if (p) { p.ack = ''; p.set('dance', 1.8); p.burst(5); p.say(id ? 'Çok yakıştı mı? ✨' : 'Tamam, çıkardım.', 2600); } note(id ? `${name} takıldı ✨` : 'Çıkarıldı'); }
       catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
     };
-    close = openSheet('Gardırop 👗', grid, accSec('hat', 'Şapkalar 🎩'), accSec('clip', 'Tokalar 🎀'));
+    const bowSec = el('div', {}, el('h4', { class: 'dh' }, 'Fiyonk rengi 🎀'), el('div', { class: 'wd-grid acc' },
+      ...BOWS.map(([id, name, col]) => { const lk = nedA('bow_' + id) > team;
+        return el('button', { class: 'wd-item' + (lk ? ' locked' : ''), type: 'button', 'aria-pressed': String((ac.bow || 'pink') === id), onclick: () => { if (lk) { note(`${name} fiyonk Yuvamız Sv.${nedA('bow_' + id)} olunca açılır 🔒`); return; } setAcc('bow', id === 'pink' ? null : id, name + ' fiyonk'); } },
+          el('span', { class: 'wd-pic' }, el('i', { class: 'swatch', style: `background:${col}` })), name, el('small', {}, lk ? `🔒 Yuvamız Sv.${nedA('bow_' + id)}` : '')); })));
+    close = openSheet('Gardırop 👗', grid, accSec('hat', 'Şapkalar 🎩'), accSec('clip', 'Tokalar 🎀'), bowSec);
   };
   const afterGame = async (kind, score) => {
     try {
