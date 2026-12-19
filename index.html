@@ -339,6 +339,8 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .plt{flex:1;display:flex;flex-direction:column;gap:2px}.plt small{color:var(--muted);font-weight:600;font-size:.76rem}
 .lvbar{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose2),var(--rose-deep));border-radius:99px}
 .gcard .glv{color:var(--rose-deep);font-weight:800}
+.pet-ac{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.wd-grid.acc .wd-pic{align-items:center;font-size:1.8rem}.wd-pic .acc-ic{width:56px;height:auto;image-rendering:pixelated}
 .wd-item.locked{opacity:.5;filter:grayscale(.8)}
 .duel{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--line)}
 .duel h3{margin:0}
@@ -1161,6 +1163,15 @@ const sprUrl = n => `bunny/${n}.png`;
 /* gardırop: kıyafet sprite'ları orijinal tavşanla aynı hizada [genişlik, yükseklik, aşağı taşma] */
 const OUT = {"gingham":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]},"gingham_blue":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night_violet":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess_ice":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry_berry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener_denim":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]}};
 const OUTFITS = [['classic', 'Klasik', 'Her zamanki tavşanımız'], ['gingham', 'Kırmızı Kareli Elbise', 'Piknik havası'], ['night', 'Gece Elbisesi', 'Yıldızlı gece'], ['princess', 'Prenses Elbisesi', 'Pembe prenses'], ['strawberry', 'Çilek Elbisesi', 'Tatlı çilekler'], ['gardener', 'Papatyalı Bahçıvan', 'Yeşil bahçıvan tulumu'], ['gingham_blue', 'Mavi Kareli Elbise', 'Serin piknik'], ['strawberry_berry', 'Yaban Mersini Elbisesi', 'Mor meyveler'], ['night_violet', 'Mor Gece Elbisesi', 'Büyülü gece'], ['gardener_denim', 'Denim Bahçıvan', 'Mavi tulum'], ['princess_ice', 'Buz Prenses Elbisesi', 'Nane prensesi']];
+/* ---- Aksesuarlar (şapka + toka): kıyafetten bağımsız, her pozda kafaya oturur ---- */
+const ACCS = { hat: [['party', 'Parti Şapkası'], ['flower', 'Çiçek'], ['straw', 'Hasır Şapka'], ['crown', 'Mini Taç'], ['top', 'Silindir Şapka']],
+  clip: [['heart', 'Kalp Toka'], ['star', 'Yıldız Toka'], ['daisy', 'Papatya Toka'], ['bowblue', 'Mavi Fiyonk']] };
+const ACC_SZ = {"hat_party":[10,9],"hat_crown":[9,6],"hat_top":[10,7],"hat_flower":[10,6],"hat_straw":[12,6],"clip_star":[7,6],"clip_heart":[7,5],"clip_daisy":[7,5],"clip_bowblue":[7,5]};
+const ACC_K = 1.5;
+/* poz: [şapka x, şapka taban y, şapka dönüş°, toka x, toka y, toka dönüş°] (özgün kutu pikselleri) */
+const ACC_AN = {"front":[24,30,0,32,15,10],"back":[22,28,0,28,14,10],"sit":[37,27,10,37,11,10],"sleep":[34,23,-15,45,20,0],"sing":[22,29,0,30,15,10],"jump":[41,20,22,26,6,0],"peek":[16,28,0,20,12,10],"carrot":[26,22,0,31,12,10],"walk0":[40,24,18,29,9,10],"walk1":[41,26,18,30,9,10],"walk2":[40,25,18,29,9,10],"walk3":[40,25,18,29,9,10]};
+const curAcc = () => (bunny && bunny.acc) || {};
+const accUrl = (slot, id) => `bunny/acc/${slot}_${id}.png`;
 const curOutfit = () => (bunny && OUT[bunny.outfit]) ? bunny.outfit : 'classic';
 const bodyKey = (o, n) => (o !== 'classic' && OUT[o] && OUT[o][n]) ? o : 'classic';
 const bodyUrl = (o, n) => bodyKey(o, n) === 'classic' ? sprUrl(n) : `bunny/o_${o}/${n}.png`;
@@ -1292,7 +1303,8 @@ class Pet {
     this.umb.style.width = 32 * this.s + 'px'; this.umb.style.marginLeft = -16 * this.s + 'px'; this.umb.style.marginBottom = -10 * this.s + 'px';
     /* yüz ifadesi katmanı: aç/üzgün (gözyaşı), sinirli (kaş), uykulu (göz kapağı) — sadece gözlerin üstüne çizilir, tavşanın kendisi değişmez */
     this.xp = el('img', { class: 'pet-xp', alt: '', hidden: true }); this.xp.style.left = '0'; this.xp.style.top = '0';
-    this.el.append(this.sh, this.umb, this.img, this.xp, this.fx, this.bub);
+    this.ac = el('div', { class: 'pet-ac' });
+    this.el.append(this.sh, this.umb, this.img, this.xp, this.ac, this.fx, this.bub);
     this.el.addEventListener('pointerdown', e => this.pDown(e));
     this.el.addEventListener('pointermove', e => this.pMove(e));
     this.el.addEventListener('pointerup', e => this.pUp(e, false));
@@ -1319,6 +1331,19 @@ class Pet {
     this.el.style.width = w * this.s + 'px'; this.el.style.height = h * this.s + 'px';
     const iw = t ? t[0] : w, ih = t ? t[1] : h, dr = t ? t[2] : 0;
     Object.assign(this.img.style, { position: 'absolute', left: '50%', bottom: -dr * this.s + 'px', width: iw * this.s + 'px', height: ih * this.s + 'px', marginLeft: -iw * this.s / 2 + 'px' });
+  }
+  accLayout(f) {
+    const a = curAcc(), an = ACC_AN[this.cur], key = an ? `${this.cur}|${f}|${a.hat || ''}|${a.clip || ''}` : '';
+    if (key === this.ack) return; this.ack = key; this.ac.textContent = '';
+    if (!an) return;
+    const w = SPR[this.cur][0], S = this.s;
+    [['hat', an[0], an[1], an[2]], ['clip', an[3], an[4], an[5]]].forEach(([slot, ax, ay, rot]) => {
+      const id = a[slot]; if (!id || !ACC_SZ[slot + '_' + id]) return;
+      const [iw, ih] = ACC_SZ[slot + '_' + id], W = iw * ACC_K * S, H = ih * ACC_K * S, x = (f < 0 ? w - ax : ax) * S;
+      const im = el('img', { alt: '', src: accUrl(slot, id), draggable: 'false' });
+      Object.assign(im.style, { position: 'absolute', width: W + 'px', height: H + 'px', left: (x - W / 2) + 'px', top: (slot === 'hat' ? ay * S - H : ay * S - H / 2) + 'px', transformOrigin: slot === 'hat' ? '50% 100%' : '50% 50%', transform: `rotate(${f * rot}deg)`, imageRendering: 'pixelated', pointerEvents: 'none' });
+      this.ac.append(im);
+    });
   }
   set(mode, dur) {
     if (this.hold && mode !== 'hold') { this.hold.remove(); this.hold = null; }
@@ -1415,6 +1440,8 @@ class Pet {
     const f = FLIPS.has(this.cur) && this.dir < 0 ? -1 : 1;
     this.img.style.transform = `translateY(${(-this.jy - this.lift).toFixed(1)}px) scaleX(${f})`;
     this.sh.style.display = this.lift > 1 ? 'none' : '';
+    this.ac.style.transform = `translateY(${(-this.jy - this.lift).toFixed(1)}px)`;
+    this.accLayout(f);
     const mo = this.mood(), xk = XPOSE.has(this.cur) && (mo === 'hungry' || mo === 'sulk' || mo === 'sleepy') ? mo : '';
     if (xk !== this.xk || this.cur !== this.xc) {
       this.xk = xk; this.xc = this.cur;
@@ -2420,7 +2447,18 @@ function bunnyView() {
       } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
     } },
       el('span', { class: 'wd-pic' }, el('img', { src: bodyUrl(id, 'front'), alt: '' })), name, el('small', {}, need(id) > team ? `🔒 Yuvamız Sv.${need(id)}` : sub))));
-    close = openSheet('Gardırop 👗', grid);
+    const ac = curAcc(), nedA = id => (pgw && pgw.acc_lvl && pgw.acc_lvl[id]) || 1;
+    const accSec = (slot, title) => el('div', {}, el('h4', { class: 'dh' }, title), el('div', { class: 'wd-grid acc' },
+      el('button', { class: 'wd-item', type: 'button', 'aria-pressed': String(!ac[slot]), onclick: () => setAcc(slot, null, 'Yok') }, el('span', { class: 'wd-pic' }, '🚫'), 'Çıkar', el('small', {}, 'Takma')),
+      ...ACCS[slot].map(([id, name]) => { const lk = nedA(slot + '_' + id) > team;
+        return el('button', { class: 'wd-item' + (lk ? ' locked' : ''), type: 'button', 'aria-pressed': String(ac[slot] === id), onclick: () => { if (lk) { note(`${name} Yuvamız Sv.${nedA(slot + '_' + id)} olunca açılır 🔒`); return; } setAcc(slot, id, name); } },
+          el('span', { class: 'wd-pic' }, el('img', { class: 'acc-ic', src: accUrl(slot, id), alt: '' })), name, el('small', {}, lk ? `🔒 Yuvamız Sv.${nedA(slot + '_' + id)}` : '')); })));
+    const setAcc = async (slot, id, name) => {
+      close();
+      try { setBunny((await bapi('acc', { slot, id })).bunny); const p = me.pet; if (p) { p.ack = ''; p.set('dance', 1.8); p.burst(5); p.say(id ? 'Çok yakıştı mı? ✨' : 'Tamam, çıkardım.', 2600); } note(id ? `${name} takıldı ✨` : 'Çıkarıldı'); }
+      catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
+    };
+    close = openSheet('Gardırop 👗', grid, accSec('hat', 'Şapkalar 🎩'), accSec('clip', 'Tokalar 🎀'));
   };
   const afterGame = async (kind, score) => {
     try {
