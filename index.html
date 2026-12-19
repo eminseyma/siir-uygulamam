@@ -1709,9 +1709,9 @@ setInterval(() => { if (!document.hidden && code) wxRefresh(false); }, 5 * 60 * 
 
 /* ---- Havuç toplama oyunu: 30 sn, her 5 havuç = 1 öpücük borcu (borç ARTAR) ---- */
 /* ---- Seviye sistemi (formüller sunucuyla aynı) ---- */
-const lvlOf = xp => Math.min(30, Math.floor(Math.sqrt(Math.max(0, xp) / 30)) + 1);
-const glOf = xp => Math.min(10, Math.floor(Math.sqrt(Math.max(0, xp) / 40)) + 1);
-const xpFor = l => 30 * (l - 1) ** 2, gxpFor = l => 40 * (l - 1) ** 2;
+const xpFor = l => Math.round(45 * (l - 1) ** 1.8), gxpFor = l => Math.round(60 * (l - 1) ** 1.7);
+const lvFrom = (xp, f) => { let l = 1; while (l < 999 && f(l + 1) <= xp) l++; return l; };
+const lvlOf = xp => lvFrom(xp, xpFor), glOf = xp => lvFrom(xp, gxpFor);
 const TITLES = [[1, 'Yeni Başlayan'], [2, 'Havuç Çırağı'], [3, 'Tavşan Dostu'], [4, 'Oyun Ustası'], [6, 'Kalp Avcısı'], [8, 'Havuç Ustası'], [11, 'Efsane Bakıcı'], [15, 'Aşk Şampiyonu'], [20, 'Yuvanın Kahramanı']];
 const titleOf = l => TITLES.filter(t => l >= t[0]).pop()[1];
 const progOf = () => (bunny && bunny.prog) || null;
@@ -1720,7 +1720,7 @@ const lvT = k => ' · Sv.' + glv(k);
 const barEl = (cur, lo, hi) => el('span', { class: 'lvbar' }, el('i', { style: `width:${Math.round(100 * Math.min(1, Math.max(0, (cur - lo) / Math.max(1, hi - lo))))}%` }));
 
 function carrotGame(done) {
-  const o = curOutfit(), DUR = 30, LV = glv('carrot'), SPD = 1 + (LV - 1) * .06;
+  const o = curOutfit(), DUR = 30, LV = Math.min(glv('carrot'), 15), SPD = 1 + (LV - 1) * .06;
   const imgs = {}; const ld = n => { if (!imgs[n]) { const i = new Image(); i.src = bodyUrl(o, n); imgs[n] = i; } return imgs[n]; };
   const carrotImg = new Image(); carrotImg.src = sprUrl('carrot_item');
   const cv = el('canvas', { class: 'cgame' }); const info = el('div', { class: 'cginfo' }, 'Tavşanı parmağınla sağa sola kaydır, havuçları yakala! 30 saniyen var.');
@@ -1786,13 +1786,13 @@ function memoryGame(done) {
     if (a.dataset.f === b.dataset.f) {
       a.classList.add('ok'); b.classList.add('ok'); found++; stat();
       if (found === 8) end();
-    } else { lock = true; stat(); setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); lock = false; }, Math.max(330, 750 - (glv('memory') - 1) * 45)); }
+    } else { lock = true; stat(); setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); lock = false; }, Math.max(330, 750 - (Math.min(glv('memory'), 15) - 1) * 45)); }
   };
   let score = 0;
   const end = () => {
     finished = true; clearInterval(tm); secs = Math.floor((Date.now() - t0) / 1000);
-    score = Math.max(5, Math.min(50, 50 - Math.max(0, moves - 8) * 2 - Math.floor(secs / 5)));
-    info.textContent = `Hepsini buldun! ${moves} hamle, ${secs} sn → ${score} puan ⭐ (en fazla 50)`;
+    score = Math.max(5, Math.round((50 - Math.max(0, moves - 8) * 2 - Math.floor(secs / 5)) * (1 + (Math.min(glv('memory'), 15) - 1) * .1)));
+    info.textContent = `Hepsini buldun! ${moves} hamle, ${secs} sn → ${score} puan ⭐`;
     go.hidden = false; go.onclick = () => { go.disabled = true; close(); done(score); };
   };
   const close = openSheet('Eşleştirme kartları 🃏' + lvT('memory'), grid, info, go);
@@ -1813,7 +1813,7 @@ function jumpGame(done) {
   const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 430, d = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d); c.imageSmoothingEnabled = false;
-  const night = isNight(), SC = .95, LV = glv('jump'), PW = Math.max(40, 58 - (LV - 1) * 2);
+  const night = isNight(), SC = .95, LV = Math.min(glv('jump'), 15), PW = Math.max(40, 58 - (LV - 1) * 2);
   const [jw, jh, jd] = (OUT[o] && OUT[o].jump) || SPR.jump.concat(0);
   let p, cam, plats, topY, got, bestH, tx, last, dir, pops, over;
   const reset = () => {
@@ -1829,7 +1829,7 @@ function jumpGame(done) {
   };
   const move = e => { const r = cv.getBoundingClientRect(); tx = Math.max(16, Math.min(W - 16, e.clientX - r.left)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
-  const score = () => Math.min(80, got + Math.floor(bestH / 150));
+  const score = () => got + Math.floor(bestH / 150);
   const draw = () => {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#f3e9ff');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -1863,13 +1863,13 @@ function jumpGame(done) {
     raf = requestAnimationFrame(step);
   };
   const finish = () => { const sc = score();
-    info.textContent = `Düştün! ${sc} puan ⭐ (en fazla 80)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+    info.textContent = `Düştün! ${sc} puan ⭐`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Zıpla zıpla!'; reset(); running = true; last = performance.now(); raf = requestAnimationFrame(step); };
   reset(); draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
-/* ---- Birleştir (2048 tarzı): aynı resimleri kaydırıp birleştir. Puan = birleştirme puanı / 40, en fazla 60. Borç yazmaz; düelloya sayılır ---- */
+/* ---- Birleştir (2048 tarzı): aynı resimleri kaydırıp birleştir. Puan = birleştirme puanı / 40, sınır yok. Borç yazmaz; düelloya sayılır ---- */
 function mergeGame(done) {
   const FACE = ['', '🌱', '🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', '💞', '💌', '👑'];
   const N = 4, grid = Array.from({ length: N }, () => Array(N).fill(0));
@@ -1880,8 +1880,8 @@ function mergeGame(done) {
   const close = openSheet('Birleştir 🌸' + lvT('merge'), box, info, fin);
   const sheet = box.closest('.sheet'), side = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40); box.style.width = side + 'px';
   let pts = 0, ended = false, fresh = new Set();
-  const addTile = () => { const e = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x]) e.push([y, x]); if (!e.length) return; const [y, x] = e[Math.floor(Math.random() * e.length)]; grid[y][x] = Math.random() < .9 - (glv('merge') - 1) * .03 ? 1 : 2; fresh.add(y * N + x); };
-  const puan = () => Math.min(60, Math.floor(pts / 40));
+  const addTile = () => { const e = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x]) e.push([y, x]); if (!e.length) return; const [y, x] = e[Math.floor(Math.random() * e.length)]; grid[y][x] = Math.random() < .9 - (Math.min(glv('merge'), 15) - 1) * .03 ? 1 : 2; fresh.add(y * N + x); };
+  const puan = () => Math.floor(pts / 40);
   const render = () => {
     box.replaceChildren(...grid.flat().map((v, i) => { const t = el('div', { class: 'mt' + (fresh.has(i) ? ' pop' : '') });
       if (v) { t.style.background = `hsl(${338 - v * 9},${88 - v * 2}%,${95 - v * 3.6}%)`; t.append(el('i', {}, FACE[Math.min(v, FACE.length - 1)]), el('b', {}, String(2 ** v))); } return t; }));
@@ -1911,7 +1911,7 @@ function mergeGame(done) {
   const keyf = e => { const m = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key]; if (m) { e.preventDefault(); slide(m); } };
   document.addEventListener('keydown', keyf);
   const finish = () => { if (ended) return; ended = true; document.removeEventListener('keydown', keyf);
-    const sc = puan(); info.textContent = `Bitti! ${pts} puan → düello puanı ${sc} 🌸 (en fazla 60)`;
+    const sc = puan(); info.textContent = `Bitti! ${pts} puan → düello puanı ${sc} 🌸`;
     fin.textContent = 'Kaydet ve kapat'; fin.onclick = () => { fin.disabled = true; close(); done(sc); }; };
   fin.onclick = finish;
   addTile(); addTile(); render();
@@ -1924,7 +1924,7 @@ function snakeGame(done) {
   const info = el('div', { class: 'cginfo' }, 'Parmağını kaydırarak yönlendir. Havuç +1, yıldız +3. Duvara ya da kendine çarpma!');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const close = openSheet('Havuç yılanı 🐍' + lvT('snake'), cv, info, go);
-  const LV = glv('snake'), sheet = cv.closest('.sheet'), COLS = 16, ROWS = 18, d = Math.min(devicePixelRatio || 1, 2);
+  const LV = Math.min(glv('snake'), 15), sheet = cv.closest('.sheet'), COLS = 16, ROWS = 18, d = Math.min(devicePixelRatio || 1, 2);
   const cs = Math.floor(Math.min(340, (sheet ? sheet.clientWidth : 340) - 40) / COLS), W = cs * COLS, H = cs * ROWS;
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d);
@@ -1956,8 +1956,8 @@ function snakeGame(done) {
   const up = () => { dn = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const keyf = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); turn(...m); } };
   document.addEventListener('keydown', keyf);
-  const end = () => { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); const sc = Math.min(60, score);
-    info.textContent = `Bitti! ${sc} puan 🥕 (en fazla 60)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  const end = () => { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); const sc = score;
+    info.textContent = `Bitti! ${sc} puan 🥕`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Kaydır, havuçları ye!'; reset(); running = true; draw(); timer = setTimeout(tick, 300); };
   reset(); draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); } }).observe(document.body, { childList: true });
@@ -1966,7 +1966,7 @@ function snakeGame(done) {
 /* ---- Kelime avı: 8x8 harf tablosunda gizli 5 kelimeyi parmağınla sürükleyerek bul (60 sn). Puan 0-50 ---- */
 function wordsGame(done) {
   const POOL = ['AŞK', 'KALP', 'SEVGİ', 'ÖPÜCÜK', 'HAVUÇ', 'TAVŞAN', 'GÜL', 'ŞİİR', 'ANI', 'TATLI', 'CANIM', 'YUVA', 'RÜYA', 'BİZİM', 'KUCAK', 'PEMBE', 'MUTLU', 'SEVDA'];
-  const LV = glv('words'), N = 8, DUR = Math.max(40, 60 - (LV - 1) * 2), ALPHA = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+  const LV = Math.min(glv('words'), 15), N = 8, DUR = Math.max(40, 60 - (LV - 1) * 2), ALPHA = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
   const words = POOL.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).slice(0, LV < 3 ? 4 : LV < 7 ? 5 : 6).map(x => x[1]);
   const L = Array(N * N).fill('');
   words.forEach(w => { for (let tr = 0; tr < 80; tr++) { const hz = Math.random() < .5, r = Math.floor(Math.random() * (hz ? N : N - w.length + 1)), c0 = Math.floor(Math.random() * (hz ? N - w.length + 1 : N));
@@ -1992,9 +1992,9 @@ function wordsGame(done) {
     if (w) { found.add(w); sel.forEach(i => cells[i].classList.add('fnd')); [...chips.children].forEach(ch => { if (ch.textContent === w) ch.classList.add('ok'); }); if (found.size === words.length) finish(); }
     start = null; sel = []; paint(); };
   grid.addEventListener('pointerup', check); grid.addEventListener('pointercancel', () => { start = null; sel = []; paint(); });
-  const score = () => Math.min(50, found.size * 8 + (found.size === words.length ? Math.floor(left / 3) : 0));
+  const score = () => found.size * 8 + (found.size === words.length ? Math.floor(left / 3) : 0);
   const finish = () => { if (ended) return; ended = true; running = false; clearInterval(tm); const sc = score();
-    info.textContent = `${found.size}/${words.length} kelime bulundu → ${sc} puan 🔤 (en fazla 50)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+    info.textContent = `${found.size}/${words.length} kelime bulundu → ${sc} puan 🔤`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; grid.classList.remove('hide'); running = true; t0 = Date.now();
     tm = setInterval(() => { left = Math.max(0, DUR - Math.floor((Date.now() - t0) / 1000)); info.textContent = `Süre: ${left} sn · Bulunan: ${found.size}/${words.length}`; if (left <= 0) finish(); }, 250); };
   const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
@@ -2006,7 +2006,7 @@ function balloonGame(done) {
   const info = el('div', { class: 'cginfo' }, 'Balonlara dokunup patlat! 🎈 +1, ⭐ altın balon +3, 💣 bomba -3. 30 saniyen var.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const close = openSheet('Balon patlat 🎈' + lvT('balloon'), cv, info, go);
-  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400, d = Math.min(devicePixelRatio || 1, 2), DUR = 30, night = isNight(), LV = glv('balloon'), SPD = 1 + (LV - 1) * .06;
+  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400, d = Math.min(devicePixelRatio || 1, 2), DUR = 30, night = isNight(), LV = Math.min(glv('balloon'), 15), SPD = 1 + (LV - 1) * .06;
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d);
   let bs = [], pops = [], score = 0, t = 0, spawn = 0, last = 0, raf = 0, running = false, shake = 0;
@@ -2035,13 +2035,13 @@ function balloonGame(done) {
     for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (Math.hypot(x - b.x, (y - b.y) / 1.2) < b.r * 1.25) {
       const v = b.k === 's' ? 3 : b.k === 'x' ? -3 : 1; const before = score; score = Math.max(0, score + v);
       pops.push({ x: b.x, y: b.y, l: 1, t: (v > 0 ? '+' : '') + (score - before || v), bad: v < 0 }); if (v < 0) shake = .3; bs.splice(i, 1); break; } } });
-  const finish = () => { const sc = Math.min(80, score); info.textContent = `Süre doldu! ${sc} puan 🎈 (en fazla 80)`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  const finish = () => { const sc = score; info.textContent = `Süre doldu! ${sc} puan 🎈`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Patlat patlat!'; running = true; last = performance.now(); raf = requestAnimationFrame(step); };
   draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
-/* ---- Ritim hafıza (Simon): tavşanın gösterdiği renk/ses dizisini tekrar et. Her tur 5 puan, en fazla 60 ---- */
+/* ---- Ritim hafıza (Simon): tavşanın gösterdiği renk/ses dizisini tekrar et. Her tur 5 puan, sınır yok ---- */
 function simonGame(done) {
   const COLS = [['#ff7aa8', '❤️', 262], ['#a98bff', '💜', 330], ['#6cc6ff', '💙', 392], ['#7fdc9a', '💚', 523]];
   const pads = el('div', { class: 'sg' }), info = el('div', { class: 'cginfo' }, 'Tavşan sırayla ışıkları yakacak. Sonra aynı sırayla dokun!');
@@ -2054,12 +2054,12 @@ function simonGame(done) {
     const n = ac.currentTime; g.gain.exponentialRampToValueAtTime(.25, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + .35); o.start(n); o.stop(n + .4); } catch (e) {} };
   const flash = (i, ms = 320) => { btns[i].classList.add('lit'); tone(COLS[i][2]); setTimeout(() => btns[i].classList.remove('lit'), ms); };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const showSeq = async () => { playing = true; info.textContent = 'Tavşan gösteriyor… 👀'; await wait(500); const gap = Math.max(200, 560 - (glv('simon') - 1) * 25 - seq.length * 22);
+  const showSeq = async () => { playing = true; info.textContent = 'Tavşan gösteriyor… 👀'; await wait(500); const gap = Math.max(200, 560 - (Math.min(glv('simon'), 15) - 1) * 25 - seq.length * 22);
     for (const i of seq) { if (!alive()) return; flash(i, gap - 120); await wait(gap); } if (!alive() || over) return; playing = false; idx = 0; info.textContent = `Sıra sende! Tur ${seq.length}`; };
   const next = () => { seq.push(Math.floor(Math.random() * 4)); showSeq(); };
   const press = i => { if (playing || over) return; flash(i, 200);
     if (seq[idx] === i) { idx++; if (idx === seq.length) { rounds++; playing = true; info.textContent = `Harika! ${rounds} tur ✔️`; setTimeout(() => { if (alive() && !over) next(); }, 800); } }
-    else { over = true; const sc = Math.min(60, rounds * 5); info.textContent = `Yanlış sıra! ${rounds} tur tamamladın → ${sc} puan 🎹 (en fazla 60)`; go.hidden = false; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; } };
+    else { over = true; const sc = rounds * 5; info.textContent = `Yanlış sıra! ${rounds} tur tamamladın → ${sc} puan 🎹`; go.hidden = false; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; } };
   go.onclick = () => { go.hidden = true; seq = []; rounds = 0; over = false; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch (e) {} next(); };
 }
 
@@ -2123,7 +2123,7 @@ function duelPanel(play, close) {
 function levelPanel() {
   const pg = progOf(); if (!pg) return el('div');
   const row = r => { const l = pg.lvl[r], x = pg.xp[r];
-    return el('div', { class: 'plv' }, el('span', { class: 'plb' }, 'Sv.' + l), el('span', { class: 'plt' }, el('b', {}, nameOf(r)), el('small', {}, titleOf(l) + ` · ${x} XP`), l >= 30 ? '' : barEl(x, xpFor(l), xpFor(l + 1)))); };
+    return el('div', { class: 'plv' }, el('span', { class: 'plb' }, 'Sv.' + l), el('span', { class: 'plt' }, el('b', {}, nameOf(r)), el('small', {}, titleOf(l) + ` · ${x} XP`), barEl(x, xpFor(l), xpFor(l + 1)))); };
   const nxt = Object.entries(pg.outfit_lvl).filter(([, v]) => v > pg.team).sort((a, b) => a[1] - b[1])[0];
   return el('div', { class: 'lvpanel' }, row('admin'), row('reader'),
     el('div', { class: 'muted' }, `Yuvamız Sv.${pg.team}` + (nxt ? ` · Sv.${nxt[1]}'de yeni kıyafet açılır 👗` : ' · Tüm kıyafetler açık 👗')));
@@ -2132,7 +2132,7 @@ function gamesSheet(play) {
   let close;
   const card = g => { const pg = progOf(), gl = glv(g.k), gx = pg && pg.g[g.k] ? pg.g[g.k].xp[role] : 0;
     return el('button', { class: 'gcard', type: 'button', onclick: () => { close(); play[g.k](); } }, el('span', { class: 'gi' }, g.ic), el('span', { style: 'width:100%' }, el('b', {}, g.t), el('small', {}, g.sub),
-      el('small', { class: 'glv' }, gl >= 10 ? 'Sv.10 · MAX ⭐' : `Sv.${gl}`), gl >= 10 ? '' : barEl(gx, gxpFor(gl), gxpFor(gl + 1)))); };
+      el('small', { class: 'glv' }, `Sv.${gl}`), false ? '' : barEl(gx, gxpFor(gl), gxpFor(gl + 1)))); };
   close = openSheet('Oyunlar 🎮', levelPanel(), el('div', { class: 'gcards' }, ...GAMEDEF.map(card)), duelPanel(play, () => close()));
 }
 
