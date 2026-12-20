@@ -354,6 +354,13 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .fcard .ft.t{font-size:.95rem;color:#ee5f86}
 .fcard.on .bk{transform:rotateY(180deg)}.fcard.on .ft{transform:rotateY(0)}
 .fcard.ok .ft{border-color:#ee5f86;box-shadow:0 0 0 2px rgba(238,95,134,.25)}
+.fxhost{position:relative}.ftx{position:absolute;transform:translateX(-50%);font-weight:800;font-size:1.05rem;pointer-events:none;text-shadow:0 1px 3px rgba(255,255,255,.7);animation:ftxup 1s ease-out forwards;z-index:5;white-space:nowrap}@keyframes ftxup{to{transform:translate(-50%,-46px);opacity:0}}
+.ghud{text-align:center;font-weight:800;color:var(--rose);min-height:1.4em;font-size:.92rem;margin:2px 0 6px}
+.gtools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 8px}.gtools:empty{display:none}
+.gtool{border:1.5px solid var(--line);background:var(--surface-solid);color:var(--ink);border-radius:99px;padding:6px 14px;font-weight:700;font-family:inherit;font-size:.85rem;cursor:pointer}.gtool:disabled{opacity:.4}.gtool[hidden]{display:none}
+.fcard.gld .ft{border-color:#e0a800;box-shadow:0 0 10px rgba(255,200,60,.7)}
+.wchip.gold{border-color:#e0a800;background:rgba(255,213,74,.25)}.wc.hnt{background:#ffe08a!important;animation:shk .4s 3}
+.shk{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .cginfo{text-align:center;color:var(--muted);font-weight:600;font-size:.88rem;margin:0 0 12px;line-height:1.4}
 .pet-xp[hidden],.pet-umb[hidden]{display:none!important}
 .pet-xp{position:absolute;display:block;image-rendering:pixelated;pointer-events:none;transform-origin:50% 100%}
@@ -1812,49 +1819,78 @@ function carrotGame(done) {
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
-/* ---- Eşleştirme kartları: 8 çift, puan 0-50 (az hamle + kısa süre = çok puan). Borç yazmaz; düelloya sayılır ---- */
+/* ---- Ortak oyun efektleri: parçacık + uçan yazı (canvas), uçan yazı (DOM) ---- */
+function mkFx(c) {
+  const parts = [], pops = [];
+  return {
+    burst(x, y, col, n = 8) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: 1, col }); } },
+    pop(x, y, txt, col = '#ee5f86') { pops.push({ x, y, l: 1, t: txt, col }); },
+    upd(dt) {
+      for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.l -= dt * 1.8; }
+      for (const p of pops) { p.y -= 32 * dt; p.l -= dt * 1.4; }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].l <= 0) parts.splice(i, 1);
+      for (let i = pops.length - 1; i >= 0; i--) if (pops[i].l <= 0) pops.splice(i, 1);
+    },
+    draw(cam = 0) {
+      for (const p of parts) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.col; c.fillRect(p.x - 2, p.y - cam - 2, 4, 4); }
+      for (const p of pops) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.col; c.font = '800 17px Quicksand,system-ui'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(p.t, p.x, p.y - cam); }
+      c.globalAlpha = 1;
+    }
+  };
+}
+function floatTxt(host, x, y, txt, col) { const s = el('span', { class: 'ftx' }, txt); s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.color = col || '#ee5f86'; host.append(s); setTimeout(() => s.remove(), 1000); }
+function sayAt(host, node, txt, col) { const h = host.getBoundingClientRect(), r = (node || host).getBoundingClientRect(); floatTxt(host, r.left - h.left + r.width / 2, r.top - h.top, txt, col); }
+
+/* ---- Eşleştirme kartları: turlar, kombo, altın çift, göz atma. Süre biterse oyun biter. Borç yazmaz; düelloya sayılır ---- */
 function memoryGame(done) {
-  const FACES = ['🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', 'E♥Ş'];
-  const deck = [...FACES, ...FACES].map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const grid = el('div', { class: 'mgrid' });
-  const info = el('div', { class: 'cginfo' }, 'Kartlara dokun, aynı olan çiftleri bul. Az hamle ve kısa sürede bitirirsen puanın artar.');
+  const LVL = Math.min(glv('memory'), 15), FACES = ['🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', 'E♥Ş'];
+  const grid = el('div', { class: 'mgrid' }), host = el('div', { class: 'fxhost' }, grid), hud = el('div', { class: 'ghud' }, ' ');
+  const peekB = el('button', { class: 'gtool', type: 'button', hidden: true }, '');
+  const tools = el('div', { class: 'gtools' }, peekB);
+  const info = el('div', { class: 'cginfo' }, 'Kartlara dokun, çiftleri bul. Üst üste bulursan kombo çarpanı artar (her 3 çiftte +1, en fazla ×4). ✨ altın çift +6 ve +3 sn. 3 kombo +2 sn, 4 kombo 👀 göz atma hakkı. Hepsini bulunca +15 sn ve yeni tur. Süre bitince oyun biter.');
   const go = el('button', { class: 'btn', type: 'button', hidden: true }, 'Kaydet ve kapat');
-  let first = null, lock = false, moves = 0, found = 0, t0 = 0, tm = 0, secs = 0, finished = false;
-  const stat = () => { info.textContent = `Hamle: ${moves} · Süre: ${secs} sn · Bulunan: ${found}/8`; };
-  const cards = deck.map(f => {
-    const b = el('button', { class: 'fcard', type: 'button', 'aria-label': 'Kart' },
-      el('i', { class: 'bk' }, '♥'), el('i', { class: 'ft' + (f.length > 2 ? ' t' : '') }, f));
-    b.dataset.f = f; b.onclick = () => flip(b); grid.append(b); return b;
-  });
+  const close = openSheet('Eşleştirme kartları 🃏' + lvT('memory'), host, hud, tools, info, go);
+  let first = null, lock = false, found = 0, round = 1, combo = 0, bestCombo = 0, pairs = 0, score = 0, peeks = 0, deadline = 0, left = 75, tm = 0, finished = false, started = false, gold = '';
+  const mult = () => 1 + Math.min(3, Math.floor(combo / 3));
+  const hudUp = () => { hud.textContent = `Tur ${round} · ⏱️ ${left} sn · 🃏 ${found}/8 · ⭐ ${score}` + (combo >= 3 ? ` · x${mult()} (${combo} kombo)` : ''); peekB.hidden = peeks < 1; peekB.textContent = '👀 Göz at (' + peeks + ')'; };
+  const build = () => {
+    gold = FACES[Math.floor(Math.random() * 8)]; found = 0; first = null;
+    const deck = [...FACES, ...FACES].map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    grid.replaceChildren(...deck.map(f => { const b = el('button', { class: 'fcard' + (f === gold ? ' gld' : ''), type: 'button', 'aria-label': 'Kart' },
+      el('i', { class: 'bk' }, f === gold ? '✨' : '♥'), el('i', { class: 'ft' + (f.length > 2 ? ' t' : '') }, f)); b.dataset.f = f; b.onclick = () => flip(b); return b; }));
+  };
+  const tick = () => { left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); hudUp(); if (left <= 0) end(); };
   const flip = b => {
     if (lock || finished || b.classList.contains('on')) return;
-    if (!t0) { t0 = Date.now(); tm = setInterval(() => { secs = Math.floor((Date.now() - t0) / 1000); if (!finished) stat(); }, 500); }
+    if (!started) { started = true; deadline = Date.now() + 75000; tm = setInterval(tick, 250); }
     b.classList.add('on');
     if (!first) { first = b; return; }
-    moves++; const a = first; first = null;
+    const a = first; first = null;
     if (a.dataset.f === b.dataset.f) {
-      a.classList.add('ok'); b.classList.add('ok'); found++; stat();
-      if (found === 8) end();
-    } else { lock = true; stat(); setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); lock = false; }, Math.max(330, 750 - (Math.min(glv('memory'), 15) - 1) * 45)); }
+      a.classList.add('ok'); b.classList.add('ok'); found++; pairs++; combo++; bestCombo = Math.max(bestCombo, combo);
+      const g = a.dataset.f === gold, v = (g ? 6 : 2) * mult(); score += v; if (g) deadline += 3000;
+      sayAt(host, b, '+' + v + (g ? ' ✨' : ''), g ? '#e0a800' : '#ee5f86');
+      if (combo % 3 === 0) { deadline += 2000; setTimeout(() => sayAt(host, a, '+2 sn', '#3b9be0'), 250); }
+      if (combo % 4 === 0 && peeks < 2) { peeks++; setTimeout(() => sayAt(host, a, '👀 +1', '#a98bff'), 500); }
+      tick(); if (found === 8) clear();
+    } else { combo = 0; lock = true; hudUp(); setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); lock = false; }, Math.max(280, 750 - (LVL - 1) * 45 - (round - 1) * 60)); }
   };
-  let score = 0;
-  const end = () => {
-    finished = true; clearInterval(tm); secs = Math.floor((Date.now() - t0) / 1000);
-    score = Math.max(5, Math.round((50 - Math.max(0, moves - 8) * 2 - Math.floor(secs / 5)) * (1 + (Math.min(glv('memory'), 15) - 1) * .1)));
-    info.textContent = `Hepsini buldun! ${moves} hamle, ${secs} sn → ${score} puan ⭐`;
-    go.hidden = false; go.onclick = () => { go.disabled = true; close(); done(score); };
-  };
-  const close = openSheet('Eşleştirme kartları 🃏' + lvT('memory'), grid, info, go);
-  stat();
+  const clear = () => { const bonus = 8 + Math.floor(left / 5); score += bonus; deadline += 15000; lock = true; floatTxt(host, host.clientWidth / 2, 30, `Tur bitti! +${bonus} · +15 sn`, '#c93d66');
+    setTimeout(() => { if (finished) return; round++; build(); lock = false; tick(); }, 900); };
+  peekB.onclick = () => { if (lock || finished || peeks < 1) return; peeks--; lock = true; const kids = [...grid.children], was = new Set(kids.filter(x => x.classList.contains('on')));
+    kids.forEach(x => x.classList.add('on')); hudUp(); setTimeout(() => { kids.forEach(x => { if (!was.has(x)) x.classList.remove('on'); }); lock = false; }, 1100); };
+  const end = () => { if (finished) return; finished = true; clearInterval(tm); const sc = Math.max(5, Math.round(score * (1 + (LVL - 1) * .1)));
+    info.textContent = `Süre doldu! ${round} tur, ${pairs} çift, en iyi kombo ${bestCombo} → ${sc} puan ⭐`; peekB.hidden = true; go.hidden = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  build(); hudUp();
   const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
 }
 
-/* ---- Zıpla: tavşan platformlardan yukarı çıkar, kalp ve yıldız toplar. Puan 0-80, borç yazmaz; düelloya sayılır ---- */
+/* ---- Zıpla: yukarı çık; kalp/yıldız/altın havuç topla, böceklerden kaç, roket/kalkan/çift puan. Düşersen biter ---- */
 function jumpGame(done) {
   const o = curOutfit();
   const img = new Image(); img.src = bodyUrl(o, 'jump');
   const cv = el('canvas', { class: 'cgame jgame' });
-  const info = el('div', { class: 'cginfo' }, 'Parmağını sağa sola kaydır, tavşan platformlarda zıplasın. Kalp +1, yıldız +3. Yükseldikçe platformlar küçülür, hızlanır, kahverengiler bir kere zıplatır ve kırılır. Düşersen oyun biter.');
+  const info = el('div', { class: 'cginfo' }, 'Parmağını kaydır, tavşan platformlarda zıplasın. 💗 +1, ⭐ +3, 🥕 altın +8; üst üste toplarsan kombo çarpanı artar. 🐛 böcek −2. 🚀 roket, 🛡️ kalkan (böceği ve bir düşüşü engeller), 💫 çift puan. Yükseldikçe zorlaşır, düşersen oyun biter.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const close = openSheet('Zıpla 🐰' + lvT('jump'), cv, info, go);
   let raf = 0, running = false;
@@ -1862,11 +1898,14 @@ function jumpGame(done) {
   const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 430, d = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d); c.imageSmoothingEnabled = false;
-  const night = isNight(), SC = .95, LV = Math.min(glv('jump'), 15), PW = Math.max(40, 58 - (LV - 1) * 2);
+  const night = isNight(), SC = .95, LV = Math.min(glv('jump'), 15), PW = Math.max(40, 58 - (LV - 1) * 2), fx = mkFx(c);
   const [jw, jh, jd] = (OUT[o] && OUT[o].jump) || SPR.jump.concat(0);
-  let p, cam, plats, topY, got, bestH, tx, last, dir, pops, over;
+  const EM = { heart: '💗', star: '⭐', gold: '🥕', rocket: '🚀', shield: '🛡️', dbl: '💫' };
+  let p, cam, plats, topY, got, bestH, tx, last, dir, over, t, combo, bestCombo, miss, pw, bugs, flash, shake;
+  const mult = () => (1 + Math.min(3, Math.floor(combo / 3))) * (pw.dbl > 0 ? 2 : 1);
   const reset = () => {
-    p = { x: W / 2, y: H - 60, vy: -560 }; cam = 0; plats = [{ x: W / 2, y: H - 40, w: W, t: 0 }]; topY = H - 40; got = 0; bestH = 0; tx = W / 2; last = 0; dir = 1; pops = []; over = false;
+    p = { x: W / 2, y: H - 60, vy: -560 }; cam = 0; plats = [{ x: W / 2, y: H - 40, w: W, t: 0 }]; topY = H - 40; got = 0; bestH = 0; tx = W / 2; last = 0; dir = 1; over = false;
+    t = 0; combo = 0; bestCombo = 0; miss = 0; pw = { shield: 0, dbl: 0, rocket: 0 }; bugs = []; flash = 0; shake = 0;
     while (topY > -H) addPlat();
   };
   const addPlat = () => {
@@ -1874,85 +1913,130 @@ function jumpGame(done) {
     topY -= gap; const mv = h > 4 && Math.random() < Math.min(.3 + (LV - 1) * .03, (.05 + (LV - 1) * .01) * h);
     const frag = !mv && h > 6 && Math.random() < Math.min(.28, (h - 6) * .03 + (LV - 1) * .01);
     const pl = { x: w / 2 + 8 + Math.random() * (W - w - 16), y: topY, w, t: mv ? 1 : frag ? 2 : 0, v: 40 + Math.random() * 40 + h * 7 };
-    const q = Math.random(); if (q < .06) pl.item = 'star'; else if (q < .3) pl.item = 'heart';
+    const q = Math.random(); if (q < .035) pl.item = 'gold'; else if (q < .08) pl.item = 'star'; else if (q < .28) pl.item = 'heart'; else if (h > 3 && q < .34) pl.item = ['rocket', 'shield', 'dbl'][Math.floor(Math.random() * 3)];
     plats.push(pl);
+    if (!pl.item && h > 5 && Math.random() < Math.min(.2, (h - 5) * .02 + (LV - 1) * .006)) bugs.push({ cx: 30 + Math.random() * (W - 60), y: topY + gap / 2, amp: 20 + Math.random() * 40, ph: Math.random() * 6, sp: 1.5 + Math.random() });
   };
   const move = e => { const r = cv.getBoundingClientRect(); tx = Math.max(16, Math.min(W - 16, e.clientX - r.left)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
   const score = () => got + Math.floor(bestH / 150);
+  const bugX = b => b.cx + Math.sin(t * b.sp + b.ph) * b.amp;
+  const take = pl => {
+    const it = pl.item; pl.item = null;
+    if (it === 'heart' || it === 'star' || it === 'gold') {
+      const v = (it === 'gold' ? 8 : it === 'star' ? 3 : 1) * mult(); got += v; combo++; bestCombo = Math.max(bestCombo, combo); miss = 0;
+      fx.pop(pl.x, pl.y - 24, '+' + v, it === 'gold' ? '#e0a800' : '#ee5f86'); fx.burst(pl.x, pl.y - 12, it === 'gold' ? '#ffd45e' : '#ff8fab', it === 'gold' ? 14 : 7);
+      if (combo % 3 === 0) fx.pop(p.x, p.y - 64, 'KOMBO x' + mult() + '!', '#a98bff');
+    } else {
+      if (it === 'rocket') pw.rocket = 1.6; else if (it === 'shield') pw.shield = 25; else pw.dbl = 8;
+      fx.pop(pl.x, pl.y - 24, { rocket: 'Roket!', shield: 'Kalkan!', dbl: 'Çift puan!' }[it], '#a98bff'); fx.burst(pl.x, pl.y - 12, '#a98bff', 12);
+    }
+  };
   const draw = () => {
+    c.save(); if (shake > 0) c.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#f3e9ff');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = g; c.fillRect(-10, -10, W + 20, H + 20);
     for (const pl of plats) { const sy = pl.y - cam; if (sy < -20 || sy > H + 20) continue;
       c.fillStyle = pl.t === 2 ? '#d9b38c' : pl.t ? '#8ec5ff' : (night ? '#4f7a63' : '#9fd49a'); c.beginPath(); c.roundRect(pl.x - pl.w / 2, sy, pl.w, 11, 6); c.fill();
       c.fillStyle = pl.t === 2 ? '#b98e63' : pl.t ? '#6aa8ea' : (night ? '#3d6150' : '#7fbd7a'); c.fillRect(pl.x - pl.w / 2 + 4, sy + 7, pl.w - 8, 3);
-      if (pl.item) { c.font = '20px serif'; c.textAlign = 'center'; c.fillText(pl.item === 'star' ? '⭐' : '💗', pl.x, sy - 6); } }
+      if (pl.item) { if (pl.item === 'gold') { const gr = c.createRadialGradient(pl.x, sy - 12, 2, pl.x, sy - 12, 22); gr.addColorStop(0, 'rgba(255,220,90,.9)'); gr.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = gr; c.beginPath(); c.arc(pl.x, sy - 12, 22, 0, 7); c.fill(); }
+        c.font = '20px serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(EM[pl.item], pl.x, sy - 6); } }
+    for (const b of bugs) { const sy = b.y - cam; if (sy < -20 || sy > H + 20) continue; c.font = '24px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🐛', bugX(b), sy); }
     if (img.complete) { c.save(); c.translate(p.x, p.y - cam); if (dir < 0) c.scale(-1, 1);
       const iw = jw * SC, ih = jh * SC; c.drawImage(img, -iw / 2, -ih + jd * SC, iw, ih); c.restore(); }
-    for (const q of pops) { c.globalAlpha = Math.max(0, q.l); c.fillStyle = '#ee5f86'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'center'; c.fillText(q.t, q.x, q.y - cam); c.globalAlpha = 1; }
-    c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'left'; c.fillText('⭐ ' + score(), 12, 24);
+    if (pw.shield > 0) { c.strokeStyle = 'rgba(120,190,255,.85)'; c.lineWidth = 2.5; c.beginPath(); c.arc(p.x, p.y - cam - 16, 27, 0, 7); c.stroke(); }
+    if (pw.rocket > 0) { c.font = '22px serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('🔥', p.x, p.y - cam + 2); }
+    fx.draw(cam); c.restore();
+    if (flash > 0) { c.fillStyle = `rgba(229,72,77,${flash * .35})`; c.fillRect(0, 0, W, H); }
+    c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.textAlign = 'left'; c.fillText('⭐ ' + score(), 12, 24);
+    if (running && (combo >= 3 || pw.dbl > 0)) { c.textAlign = 'center'; c.fillStyle = '#ee5f86'; c.font = '800 18px Quicksand,system-ui'; c.fillText('x' + mult() + (combo ? ' · ' + combo + ' kombo' : ''), W / 2, 24); }
+    let ix = 12; c.textAlign = 'left'; c.font = '14px Quicksand,system-ui'; c.fillStyle = night ? '#fff' : '#7a3a55';
+    for (const [k, e] of [['shield', '🛡️'], ['rocket', '🚀'], ['dbl', '💫']]) if (pw[k] > 0) { c.fillText(e + Math.ceil(pw[k]), ix, 46); ix += 48; }
   };
   const step = ts => {
-    const dt = Math.min((ts - last) / 1000 || 0, .033); last = ts;
+    const dt = Math.min((ts - last) / 1000 || 0, .033); last = ts; t += dt;
+    for (const k in pw) pw[k] = Math.max(0, pw[k] - dt); flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt);
     const dx = tx - p.x; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; p.x += Math.sign(dx) * Math.min(Math.abs(dx), 380 * dt); }
-    const prev = p.y; p.vy += 1000 * dt; p.y += p.vy * dt;
+    const prev = p.y;
+    if (pw.rocket > 0) { p.vy = -640; p.y += p.vy * dt; fx.burst(p.x, p.y + 6, '#ffb347', 1); }
+    else p.vy += 1000 * dt, p.y += p.vy * dt;
     for (const pl of plats) {
       if (pl.t === 1) { pl.x += pl.v * dt; if (pl.x < pl.w / 2 || pl.x > W - pl.w / 2) pl.v = -pl.v; }
-      if (p.vy > 0 && prev <= pl.y + 2 && p.y >= pl.y && Math.abs(p.x - pl.x) < pl.w / 2 + 8) {
+      if (pw.rocket <= 0 && p.vy > 0 && prev <= pl.y + 2 && p.y >= pl.y && Math.abs(p.x - pl.x) < pl.w / 2 + 8) {
         p.vy = -560; p.y = pl.y; if (pl.t === 2) pl.gone = true;
-        if (pl.item) { const v = pl.item === 'star' ? 3 : 1; got += v; pops.push({ x: pl.x, y: pl.y - 24, l: 1, t: '+' + v }); pl.item = null; }
+        if (pl.item) take(pl); else if (pl.y < H - 50 && ++miss >= 3) combo = 0;
       }
     }
+    if (pw.rocket <= 0) for (let i = bugs.length - 1; i >= 0; i--) { const b = bugs[i];
+      if (Math.hypot(bugX(b) - p.x, b.y - (p.y - 14)) < 22) { bugs.splice(i, 1);
+        if (pw.shield > 0) { pw.shield = 0; fx.pop(p.x, p.y - 40, 'Kalkan!', '#4aa3ff'); fx.burst(p.x, p.y - 14, '#8ec5ff', 12); }
+        else { got = Math.max(0, got - 2); combo = 0; flash = 1; shake = .3; fx.pop(p.x, p.y - 40, '−2', '#e5484d'); fx.burst(p.x, p.y - 14, '#7c5a3a', 10); } } }
     if (p.y < cam + H * .42) cam = p.y - H * .42;
     bestH = Math.max(bestH, H - 60 - p.y);
     while (topY > cam - 120) addPlat();
-    plats = plats.filter(pl => pl.y - cam < H + 40 && !pl.gone);
-    pops.forEach(q => { q.y -= 30 * dt; q.l -= dt * 1.5; }); pops = pops.filter(q => q.l > 0);
-    draw();
-    if (p.y - cam > H + 30) { running = false; over = true; finish(); return; }
+    plats = plats.filter(pl => pl.y - cam < H + 40 && !pl.gone); bugs = bugs.filter(b => b.y - cam < H + 40);
+    fx.upd(dt); draw();
+    if (p.y - cam > H + 30) {
+      if (pw.shield > 0) { pw.shield = 0; p.vy = -720; p.y = cam + H - 20; fx.pop(p.x, p.y - 40, 'Kurtarıldı!', '#4aa3ff'); fx.burst(p.x, p.y, '#8ec5ff', 14); }
+      else { running = false; over = true; finish(); return; } }
     raf = requestAnimationFrame(step);
   };
   const finish = () => { const sc = score();
-    info.textContent = `Düştün! ${sc} puan ⭐`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+    info.textContent = `Düştün! ${sc} puan ⭐ (en iyi kombo ${bestCombo})`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Zıpla zıpla!'; reset(); running = true; last = performance.now(); raf = requestAnimationFrame(step); };
   reset(); draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
-/* ---- Birleştir (2048 tarzı): aynı resimleri kaydırıp birleştir. Puan = birleştirme puanı / 40, sınır yok. Borç yazmaz; düelloya sayılır ---- */
+/* ---- Birleştir (2048 tarzı): kombo çarpanı, geri al ve bomba hakkı, ilerledikçe fazladan taş gelir. Puan = birleştirme puanı / 40 ---- */
 function mergeGame(done) {
   const FACE = ['', '🌱', '🥕', '🍓', '🍎', '🌸', '⭐', '🐰', '💗', '💞', '💌', '👑'];
   const N = 4, grid = Array.from({ length: N }, () => Array(N).fill(0));
-  const sheet0 = document.querySelector('.sheet');
-  const box = el('div', { class: 'mg' });
-  const info = el('div', { class: 'cginfo' }, 'Parmağınla kaydır: aynı resimler birleşip büyür 🌱→🥕→🍓→🍎→🌸→⭐→🐰→💗…');
+  const box = el('div', { class: 'mg' }), host = el('div', { class: 'fxhost' }, box), hud = el('div', { class: 'ghud' }, ' ');
+  const undoB = el('button', { class: 'gtool', type: 'button' }, ''), bombB = el('button', { class: 'gtool', type: 'button' }, '');
+  const tools = el('div', { class: 'gtools' }, undoB, bombB);
+  const info = el('div', { class: 'cginfo' }, 'Parmağınla kaydır: aynı resimler birleşip büyür 🌱→🥕→🍓→🍎→🌸→⭐→🐰→💗… Art arda birleştirirsen kombo çarpanı artar. 4 kombo = ⏪ geri al, yeni büyük taş = 💣 en küçük taşları temizle. Ilerledikçe fazladan taş gelir!');
   const fin = el('button', { class: 'btn', type: 'button' }, 'Bitir ve kaydet');
-  const close = openSheet('Birleştir 🌸' + lvT('merge'), box, info, fin);
-  const sheet = box.closest('.sheet'), side = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40); box.style.width = side + 'px';
-  let pts = 0, ended = false, fresh = new Set();
+  const close = openSheet('Birleştir 🌸' + lvT('merge'), host, hud, tools, info, fin);
+  const sheet = box.closest('.sheet'), side = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40); box.style.width = side + 'px'; host.style.width = side + 'px'; host.style.margin = '0 auto';
+  let pts = 0, ended = false, fresh = new Set(), combo = 0, bestCombo = 0, moves = 0, undos = 0, bombs = 0, maxv = 0, snap = null;
+  const mult = () => 1 + Math.min(3, Math.floor(combo / 3));
   const addTile = () => { const e = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x]) e.push([y, x]); if (!e.length) return; const [y, x] = e[Math.floor(Math.random() * e.length)]; grid[y][x] = Math.random() < .9 - (Math.min(glv('merge'), 15) - 1) * .03 ? 1 : 2; fresh.add(y * N + x); };
   const puan = () => Math.floor(pts / 40);
+  const hasUndo = () => !!snap && undos > 0 && !ended;
   const render = () => {
     box.replaceChildren(...grid.flat().map((v, i) => { const t = el('div', { class: 'mt' + (fresh.has(i) ? ' pop' : '') });
       if (v) { t.style.background = `hsl(${338 - v * 9},${88 - v * 2}%,${95 - v * 3.6}%)`; t.append(el('i', {}, FACE[Math.min(v, FACE.length - 1)]), el('b', {}, String(2 ** v))); } return t; }));
     fresh = new Set();
     info.textContent = `Puan: ${pts} · Düello puanı: ${puan()}`;
+    hud.textContent = combo >= 3 ? `x${mult()} · ${combo} kombo` : (moves > 40 ? 'Fazladan taşlar geliyor ⚠️' : ' ');
+    undoB.textContent = '⏪ Geri al (' + undos + ')'; undoB.disabled = !hasUndo();
+    bombB.textContent = '💣 Küçükleri temizle (' + bombs + ')'; bombB.disabled = bombs < 1 || ended;
   };
   const line = row => { const a = row.filter(Boolean), out = []; let gain = 0;
     for (let i = 0; i < a.length; i++) { if (a[i] === a[i + 1]) { out.push(a[i] + 1); gain += 2 ** (a[i] + 1); i++; } else out.push(a[i]); }
     while (out.length < N) out.push(0); return [out, gain]; };
   const canMove = () => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!grid[y][x]) return true; if (x < N - 1 && grid[y][x] === grid[y][x + 1]) return true; if (y < N - 1 && grid[y][x] === grid[y + 1][x]) return true; } return false; };
+  const say = (txt, col) => floatTxt(host, host.clientWidth / 2, host.clientHeight / 3, txt, col);
   const slide = dir => { if (ended) return;
-    const before = JSON.stringify(grid); let gain = 0;
+    const before = JSON.stringify(grid), s0 = { g: grid.map(r => r.slice()), pts, combo, moves, maxv }; let gain = 0;
     for (let k = 0; k < N; k++) {
       let row = []; for (let j = 0; j < N; j++) row.push(dir === 'l' ? grid[k][j] : dir === 'r' ? grid[k][N - 1 - j] : dir === 'u' ? grid[j][k] : grid[N - 1 - j][k]);
       const [o, g] = line(row); gain += g;
       for (let j = 0; j < N; j++) { const v = o[j]; if (dir === 'l') grid[k][j] = v; else if (dir === 'r') grid[k][N - 1 - j] = v; else if (dir === 'u') grid[j][k] = v; else grid[N - 1 - j][k] = v; }
     }
     if (JSON.stringify(grid) === before) return;
-    pts += gain; addTile(); render();
-    if (!canMove()) finish();
+    snap = s0; moves++;
+    if (gain > 0) { combo++; bestCombo = Math.max(bestCombo, combo); const m = mult(); pts += gain * m; say('+' + gain * m + (m > 1 ? '  x' + m : ''), m > 1 ? '#a98bff' : '#ee5f86');
+      if (combo % 4 === 0 && undos < 3) { undos++; setTimeout(() => say('⏪ +1', '#3b9be0'), 350); } } else combo = 0;
+    addTile(); if ((moves > 40 && moves % 4 === 0) || (moves > 100 && moves % 2 === 0)) addTile();
+    const mx = Math.max(...grid.flat()); if (mx > maxv) { if (mx >= 4 && bombs < 3) { bombs++; setTimeout(() => say('💣 +1', '#e0a800'), 350); } maxv = mx; }
+    render();
+    if (!canMove() && !hasUndo() && bombs < 1) finish(); else if (!canMove()) info.textContent = 'Hamle kalmadı! ⏪ ya da 💣 kullan, ya da bitir.';
   };
+  undoB.onclick = () => { if (!hasUndo()) return; undos--; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) grid[y][x] = snap.g[y][x]; pts = snap.pts; combo = snap.combo; moves = snap.moves; maxv = snap.maxv; snap = null; render(); };
+  bombB.onclick = () => { if (bombs < 1 || ended) return; const vals = grid.flat().filter(Boolean); if (!vals.length) return; const mn = Math.min(...vals); bombs--; snap = null;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y][x] === mn) grid[y][x] = 0; say('💥', '#e5484d'); render(); };
   let sx = 0, sy = 0, down = false;
   box.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sy = e.clientY; });
   box.addEventListener('pointerup', e => { if (!down) return; down = false; const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -1961,42 +2045,70 @@ function mergeGame(done) {
   const keyf = e => { const m = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key]; if (m) { e.preventDefault(); slide(m); } };
   document.addEventListener('keydown', keyf);
   const finish = () => { if (ended) return; ended = true; document.removeEventListener('keydown', keyf);
-    const sc = puan(); info.textContent = `Bitti! ${pts} puan → düello puanı ${sc} 🌸`;
+    const sc = puan(); info.textContent = `Bitti! ${pts} puan, en iyi kombo ${bestCombo} → düello puanı ${sc} 🌸`; undoB.disabled = true; bombB.disabled = true;
     fin.textContent = 'Kaydet ve kapat'; fin.onclick = () => { fin.disabled = true; close(); done(sc); }; };
   fin.onclick = finish;
   addTile(); addTile(); render();
   const ov = box.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) document.removeEventListener('keydown', keyf); }).observe(document.body, { childList: true });
 }
 
-/* ---- Havuç yılanı: swipe ile yönlendir, havuç ye (+1), yıldız (+3). Duvara ya da kendine çarpınca biter. Puan 0-60 ---- */
+/* ---- Havuç yılanı: kombo, altın havuç, böcek, ❄️ yavaşlat / ⭐ çift puan / 👻 hayalet. Duvara ya da kendine çarpınca biter ---- */
 function snakeGame(done) {
   const cv = el('canvas', { class: 'cgame jgame' });
-  const info = el('div', { class: 'cginfo' }, 'Parmağını kaydırarak yönlendir. Havuç +1, yıldız +3. Duvara ya da kendine çarpma!');
+  const info = el('div', { class: 'cginfo' }, 'Parmağını kaydırarak yönlendir. 🥕 +1, ✨ altın havuç +5 (kısa sürede kaybolur). Hızlı yersen kombo çarpanı artar. 🐛 böcek −2 ve kuyruğu kısaltır. ❄️ yavaşlat, ⭐ çift puan, 👻 hayalet (duvarlardan geçersin).');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const close = openSheet('Havuç yılanı 🐍' + lvT('snake'), cv, info, go);
   const LV = Math.min(glv('snake'), 15), sheet = cv.closest('.sheet'), COLS = 16, ROWS = 18, d = Math.min(devicePixelRatio || 1, 2);
   const cs = Math.floor(Math.min(340, (sheet ? sheet.clientWidth : 340) - 40) / COLS), W = cs * COLS, H = cs * ROWS;
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d);
-  const night = isNight();
-  let snake, dir, nd, food, score, eaten, timer, running = false;
-  const place = () => { let p; do { p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; } while (snake.some(s => s.x === p.x && s.y === p.y)); p.star = eaten > 0 && eaten % 5 === 4; return p; };
-  const reset = () => { snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }]; dir = { x: 1, y: 0 }; nd = dir; score = 0; eaten = 0; food = place(); };
+  const night = isNight(), fx = mkFx(c), PE = { slow: '❄️', dbl: '⭐', ghost: '👻' };
+  let snake, dir, nd, things, score, eaten, running = false, raf = 0, last = 0, acc = 0, t, combo, bestCombo, lastEat, fxs, nextBug, nextPow, flash, shake;
+  const free = () => { let p; do { p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; } while (snake.some(s => s.x === p.x && s.y === p.y) || things.some(q => q.x === p.x && q.y === p.y)); return p; };
+  const mult = () => (1 + Math.min(3, Math.floor(combo / 4))) * (fxs.dbl > 0 ? 2 : 1);
+  const reset = () => { snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }]; dir = { x: 1, y: 0 }; nd = dir; score = 0; eaten = 0; things = []; things.push({ k: 'c', ...free() });
+    t = 0; combo = 0; bestCombo = 0; lastEat = -9; fxs = { slow: 0, dbl: 0, ghost: 0 }; nextBug = 8; nextPow = 9; flash = 0; shake = 0; acc = -.3; };
+  const gx = x => x * cs + cs / 2, gy = y => y * cs + cs / 2;
   const draw = () => {
+    c.save(); if (shake > 0) c.translate((Math.random() - .5) * 6, (Math.random() - .5) * 6);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { c.fillStyle = (x + y) % 2 ? (night ? '#2c2547' : '#e9f6e4') : (night ? '#322a52' : '#f3fbef'); c.fillRect(x * cs, y * cs, cs, cs); }
     c.font = Math.floor(cs * .85) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(food.star ? '⭐' : '🥕', food.x * cs + cs / 2, food.y * cs + cs / 2 + 1);
-    snake.forEach((s, i) => { if (i === 0) { c.fillStyle = '#ffd3e2'; c.beginPath(); c.roundRect(s.x * cs + 1, s.y * cs + 1, cs - 2, cs - 2, cs * .35); c.fill(); c.fillText('🐰', s.x * cs + cs / 2, s.y * cs + cs / 2 + 1); }
+    for (const q of things) { if (q.ttl !== undefined && q.ttl < 2 && Math.floor(t * 6) % 2) continue;
+      if (q.k === 'g') { const gr = c.createRadialGradient(gx(q.x), gy(q.y), 2, gx(q.x), gy(q.y), cs * 1.2); gr.addColorStop(0, 'rgba(255,220,90,.85)'); gr.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = gr; c.beginPath(); c.arc(gx(q.x), gy(q.y), cs * 1.2, 0, 7); c.fill(); }
+      c.fillText(q.k === 'b' ? '🐛' : q.k === 'p' ? PE[q.p] : '🥕', gx(q.x), gy(q.y) + 1); if (q.k === 'g') c.fillText('✨', gx(q.x) + cs * .45, gy(q.y) - cs * .4); }
+    if (fxs.ghost > 0) c.globalAlpha = .6;
+    snake.forEach((s, i) => { if (i === 0) { c.fillStyle = '#ffd3e2'; c.beginPath(); c.roundRect(s.x * cs + 1, s.y * cs + 1, cs - 2, cs - 2, cs * .35); c.fill(); c.fillText('🐰', gx(s.x), gy(s.y) + 1); }
       else { c.fillStyle = i % 2 ? '#f59a3d' : '#f2a65a'; c.beginPath(); c.roundRect(s.x * cs + 2, s.y * cs + 2, cs - 4, cs - 4, cs * .3); c.fill(); } });
+    c.globalAlpha = 1; fx.draw(); c.restore();
+    if (flash > 0) { c.fillStyle = `rgba(229,72,77,${flash * .35})`; c.fillRect(0, 0, W, H); }
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 15px Quicksand,system-ui'; c.fillText('🥕 ' + score, 8, 18);
+    if (running && (combo >= 4 || fxs.dbl > 0)) { c.textAlign = 'center'; c.fillStyle = '#ee5f86'; c.font = '800 16px Quicksand,system-ui'; c.fillText('x' + mult() + (combo ? ' · ' + combo + ' kombo' : ''), W / 2, 18); }
+    let ix = 8; c.textAlign = 'left'; c.font = '13px Quicksand,system-ui'; c.fillStyle = night ? '#fff' : '#7a3a55';
+    for (const k in fxs) if (fxs[k] > 0) { c.fillText(PE[k] + Math.ceil(fxs[k]), ix, 36); ix += 42; }
   };
   const tick = () => {
-    if (!running) return; dir = nd;
-    const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    dir = nd; const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (fxs.ghost > 0) { h.x = (h.x + COLS) % COLS; h.y = (h.y + ROWS) % ROWS; }
     if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || snake.slice(0, -1).some(s => s.x === h.x && s.y === h.y)) { end(); return; }
-    snake.unshift(h);
-    if (h.x === food.x && h.y === food.y) { score += food.star ? 3 : 1; eaten++; food = place(); } else snake.pop();
-    draw(); timer = setTimeout(tick, Math.max(60, 150 - (LV - 1) * 6 - score * 2.2));
+    snake.unshift(h); let grow = false, shrink = false; const ti = things.findIndex(q => q.x === h.x && q.y === h.y);
+    if (ti >= 0) { const q = things.splice(ti, 1)[0];
+      if (q.k === 'c' || q.k === 'g') { combo = t - lastEat < 3.2 ? combo + 1 : 1; lastEat = t; bestCombo = Math.max(bestCombo, combo); const v = (q.k === 'g' ? 5 : 1) * mult(); score += v; eaten++; grow = true;
+        fx.pop(gx(h.x), h.y * cs, '+' + v, q.k === 'g' ? '#e0a800' : '#ee5f86'); fx.burst(gx(h.x), gy(h.y), q.k === 'g' ? '#ffd45e' : '#f59a3d', q.k === 'g' ? 14 : 7);
+        if (combo % 4 === 0) fx.pop(W / 2, H * .35, 'KOMBO x' + mult() + '!', '#a98bff');
+        if (q.k === 'c') { things.push({ k: 'c', ...free() }); if (eaten % 5 === 0) things.push({ k: 'g', ...free(), ttl: 7 }); } }
+      else if (q.k === 'b') { score = Math.max(0, score - 2); combo = 0; flash = 1; shake = .3; shrink = true; fx.pop(gx(h.x), h.y * cs, '−2', '#e5484d'); fx.burst(gx(h.x), gy(h.y), '#7c5a3a', 10); }
+      else { fxs[q.p] = { slow: 6, dbl: 8, ghost: 7 }[q.p]; fx.pop(gx(h.x), h.y * cs, { slow: 'Yavaş!', dbl: 'Çift puan!', ghost: 'Hayalet!' }[q.p], '#a98bff'); fx.burst(gx(h.x), gy(h.y), '#a98bff', 12); } }
+    if (!grow) snake.pop(); if (shrink) for (let i = 0; i < 2 && snake.length > 3; i++) snake.pop();
+  };
+  const frame = ts => {
+    if (!running) return; const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; t += dt; acc += dt;
+    for (const k in fxs) fxs[k] = Math.max(0, fxs[k] - dt); flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt);
+    things = things.filter(q => q.ttl === undefined || (q.ttl -= dt) > 0);
+    if (t > nextBug && score >= 5) { if (things.filter(q => q.k === 'b').length < 2) things.push({ k: 'b', ...free(), ttl: 10 }); nextBug = t + Math.max(4, 9 - (LV - 1) * .3 - t * .03); }
+    if (t > nextPow) { if (!things.some(q => q.k === 'p')) things.push({ k: 'p', p: ['slow', 'dbl', 'ghost'][Math.floor(Math.random() * 3)], ...free(), ttl: 9 }); nextPow = t + 10 + Math.random() * 5; }
+    const iv = Math.max(.06, (150 - (LV - 1) * 6 - score * 1.6) / 1000) * (fxs.slow > 0 ? 1.6 : 1);
+    while (acc >= iv && running) { acc -= iv; tick(); }
+    fx.upd(dt); draw(); if (running) raf = requestAnimationFrame(frame);
   };
   const turn = (x, y) => { if (x === -dir.x && y === -dir.y) return; nd = { x, y }; };
   let sx = 0, sy = 0, dn = false;
@@ -2006,123 +2118,175 @@ function snakeGame(done) {
   const up = () => { dn = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const keyf = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); turn(...m); } };
   document.addEventListener('keydown', keyf);
-  const end = () => { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); const sc = score;
-    info.textContent = `Bitti! ${sc} puan 🥕`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
-  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Kaydır, havuçları ye!'; reset(); running = true; draw(); timer = setTimeout(tick, 300); };
+  const end = () => { running = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', keyf); const sc = score; draw();
+    info.textContent = `Bitti! ${sc} puan 🥕 (en iyi kombo ${bestCombo})`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Kaydır, havuçları ye, böceklerden kaç!'; reset(); running = true; last = performance.now(); raf = requestAnimationFrame(frame); };
   reset(); draw();
-  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { running = false; clearTimeout(timer); document.removeEventListener('keydown', keyf); } }).observe(document.body, { childList: true });
+  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { running = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', keyf); } }).observe(document.body, { childList: true });
 }
 
-/* ---- Kelime avı: 8x8 harf tablosunda gizli 5 kelimeyi parmağınla sürükleyerek bul (60 sn). Puan 0-50 ---- */
+/* ---- Kelime avı: 8x8 tabloda kelimeleri sürükleyerek bul. Kombo, altın kelime, ipucu, yeni tur. Süre bitince biter ---- */
 function wordsGame(done) {
-  const POOL = ['AŞK', 'KALP', 'SEVGİ', 'ÖPÜCÜK', 'HAVUÇ', 'TAVŞAN', 'GÜL', 'ŞİİR', 'ANI', 'TATLI', 'CANIM', 'YUVA', 'RÜYA', 'BİZİM', 'KUCAK', 'PEMBE', 'MUTLU', 'SEVDA'];
-  const LV = Math.min(glv('words'), 15), N = 8, DUR = Math.max(40, 60 - (LV - 1) * 2), ALPHA = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
-  const words = POOL.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).slice(0, LV < 3 ? 4 : LV < 7 ? 5 : 6).map(x => x[1]);
-  const L = Array(N * N).fill('');
-  words.forEach(w => { for (let tr = 0; tr < 80; tr++) { const hz = Math.random() < .5, r = Math.floor(Math.random() * (hz ? N : N - w.length + 1)), c0 = Math.floor(Math.random() * (hz ? N - w.length + 1 : N));
-    const idx = [...w].map((_, k) => hz ? r * N + c0 + k : (r + k) * N + c0); if (idx.every((ix, k) => !L[ix] || L[ix] === w[k])) { idx.forEach((ix, k) => { L[ix] = w[k]; }); return; } } });
-  for (let i = 0; i < L.length; i++) if (!L[i]) L[i] = ALPHA[Math.floor(Math.random() * ALPHA.length)];
-  const grid = el('div', { class: 'wg hide' });
-  const cells = L.map((ch, i) => { const t = el('div', { class: 'wc' }, ch); t.dataset.i = i; grid.append(t); return t; });
-  const chips = el('div', { class: 'wlist' }, ...words.map(w => el('span', { class: 'wchip' }, w)));
-  const info = el('div', { class: 'cginfo' }, 'Başla\'ya bas, sonra kelimeleri harflerin üzerinden parmağınla sürükleyerek işaretle (yatay ya da dikey).');
+  const POOL = ['AŞK', 'KALP', 'SEVGİ', 'ÖPÜCÜK', 'HAVUÇ', 'TAVŞAN', 'GÜL', 'ŞİİR', 'ANI', 'TATLI', 'CANIM', 'YUVA', 'RÜYA', 'BİZİM', 'KUCAK', 'PEMBE', 'MUTLU', 'SEVDA', 'SEVGİLİM', 'ÖZLEM', 'MUTLULUK', 'GÜLÜŞ', 'HAYAT', 'KAHKAHA'];
+  const LV = Math.min(glv('words'), 15), N = 8, T0 = Math.max(45, 65 - (LV - 1) * 2), ALPHA = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ', BASE = LV < 3 ? 4 : LV < 7 ? 5 : 6;
+  const grid = el('div', { class: 'wg hide' }), host = el('div', { class: 'fxhost' }, grid), chips = el('div', { class: 'wlist' }), hud = el('div', { class: 'ghud' }, ' ');
+  const hintB = el('button', { class: 'gtool', type: 'button', hidden: true }, ''), timeB = el('button', { class: 'gtool', type: 'button', hidden: true }, '');
+  const tools = el('div', { class: 'gtools' }, hintB, timeB);
+  const info = el('div', { class: 'cginfo' }, 'Başla\'ya bas, sonra kelimeleri harflerin üzerinden parmağınla sürükleyerek işaretle (yatay ya da dikey). Peş peşe bulursan kombo çarpanı artar, ✨ altın kelime çift puan. Her kelime +2 sn, tablo bitince +8 sn ve daha zor yeni tablo. Yanlış seçim −2 sn.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
-  const close = openSheet('Kelime avı 🔤' + lvT('words'), grid, chips, info, go);
+  const close = openSheet('Kelime avı 🔤' + lvT('words'), host, chips, hud, tools, info, go);
   const sheet = grid.closest('.sheet'); grid.style.width = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40) + 'px';
-  let running = false, ended = false, start = null, sel = [], found = new Set(), t0 = 0, tm = 0, left = DUR;
+  let L = [], words = [], pos = {}, goldW = '', cells = [], running = false, ended = false, start = null, sel = [], found = new Set(), tm = 0, deadline = 0, left = T0, lockB = false;
+  let round = 1, score = 0, combo = 0, bestCombo = 0, lastFind = 0, hints = 0, extra = 0, wordsFound = 0;
+  const mult = () => 1 + Math.min(3, Math.floor(combo / 2));
+  const build = () => {
+    const n = Math.min(8, BASE + round - 1), pool = POOL.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    L = Array(N * N).fill(''); words = []; pos = {}; found = new Set();
+    for (const w of pool) { if (words.length >= n) break;
+      for (let tr = 0; tr < 80; tr++) { const hz = Math.random() < .5, r = Math.floor(Math.random() * (hz ? N : N - w.length + 1)), c0 = Math.floor(Math.random() * (hz ? N - w.length + 1 : N));
+        const idx = [...w].map((_, k) => hz ? r * N + c0 + k : (r + k) * N + c0); if (idx.every((ix, k) => !L[ix] || L[ix] === w[k])) { idx.forEach((ix, k) => { L[ix] = w[k]; }); words.push(w); pos[w] = idx[0]; break; } } }
+    for (let i = 0; i < L.length; i++) if (!L[i]) L[i] = ALPHA[Math.floor(Math.random() * ALPHA.length)];
+    goldW = words[Math.floor(Math.random() * words.length)];
+    cells = L.map((ch, i) => { const t = el('div', { class: 'wc' }, ch); t.dataset.i = i; return t; }); grid.replaceChildren(...cells);
+    chips.replaceChildren(...words.map(w => { const ch = el('span', { class: 'wchip' + (w === goldW ? ' gold' : '') }, (w === goldW ? '✨ ' : '') + w); ch.dataset.w = w; return ch; }));
+  };
+  const hudUp = () => { hud.textContent = `Tur ${round} · ⏱️ ${left} sn · ${found.size}/${words.length} · ⭐ ${score}` + (combo >= 2 ? ` · x${mult()} (${combo} kombo)` : '');
+    hintB.hidden = !running || hints < 1; hintB.textContent = '💡 İpucu (' + hints + ')'; timeB.hidden = !running || extra < 1; timeB.textContent = '⏱️ +6 sn (' + extra + ')'; };
+  const say = (txt, col, node) => sayAt(host, node || grid, txt, col);
   const cellAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.dataset && t.dataset.i != null ? +t.dataset.i : null; };
   const paint = () => { cells.forEach((t, i) => t.classList.toggle('sel', sel.includes(i))); };
   const mark = i => { const sr = Math.floor(start / N), sc = start % N, r = Math.floor(i / N), c = i % N, dr = r - sr, dc = c - sc; sel = [];
     if (Math.abs(dr) >= Math.abs(dc)) for (let k = 0; k <= Math.abs(dr); k++) sel.push((sr + k * Math.sign(dr || 1)) * N + sc);
     else for (let k = 0; k <= Math.abs(dc); k++) sel.push(sr * N + sc + k * Math.sign(dc)); paint(); };
-  grid.addEventListener('pointerdown', e => { if (!running) return; const i = cellAt(e); if (i == null) return; start = i; try { grid.setPointerCapture(e.pointerId); } catch (x) {} mark(i); });
+  grid.addEventListener('pointerdown', e => { if (!running || lockB) return; const i = cellAt(e); if (i == null) return; start = i; try { grid.setPointerCapture(e.pointerId); } catch (x) {} mark(i); });
   grid.addEventListener('pointermove', e => { if (start == null) return; const i = cellAt(e); if (i != null) mark(i); });
+  const tick = () => { left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); hudUp(); if (left <= 0) finish(); };
   const check = () => { if (start == null) return; const str = sel.map(i => L[i]).join(''), rev = [...str].reverse().join('');
     const w = words.find(x => !found.has(x) && (x === str || x === rev));
-    if (w) { found.add(w); sel.forEach(i => cells[i].classList.add('fnd')); [...chips.children].forEach(ch => { if (ch.textContent === w) ch.classList.add('ok'); }); if (found.size === words.length) finish(); }
+    if (w) {
+      found.add(w); sel.forEach(i => cells[i].classList.add('fnd')); [...chips.children].forEach(ch => { if (ch.dataset.w === w) ch.classList.add('ok'); });
+      const now = Date.now(); combo = lastFind && now - lastFind < 12000 ? combo + 1 : 1; lastFind = now; bestCombo = Math.max(bestCombo, combo);
+      const g = w === goldW, v = (4 + w.length) * mult() * (g ? 2 : 1); score += v; wordsFound++; deadline += (g ? 5 : 2) * 1000;
+      say('+' + v + (g ? ' ✨' : ''), g ? '#e0a800' : '#ee5f86', cells[sel[sel.length - 1]]);
+      if (wordsFound % 2 === 0 && hints < 3) { hints++; setTimeout(() => say('💡 +1', '#a98bff'), 350); }
+      if (combo >= 3 && combo % 3 === 0 && extra < 2) { extra++; setTimeout(() => say('⏱️ +1', '#3b9be0'), 600); }
+      if (found.size === words.length) { const bonus = 5 + Math.floor(left / 4); score += bonus; deadline += 8000; lockB = true; floatTxt(host, host.clientWidth / 2, 30, `Tablo bitti! +${bonus} · +8 sn`, '#c93d66');
+        setTimeout(() => { if (ended) return; round++; build(); lockB = false; tick(); }, 900); }
+      tick();
+    } else if (sel.length >= 3) { combo = 0; deadline -= 2000; grid.classList.remove('shk'); void grid.offsetWidth; grid.classList.add('shk'); say('−2 sn', '#e5484d'); tick(); }
     start = null; sel = []; paint(); };
   grid.addEventListener('pointerup', check); grid.addEventListener('pointercancel', () => { start = null; sel = []; paint(); });
-  const score = () => found.size * 8 + (found.size === words.length ? Math.floor(left / 3) : 0);
-  const finish = () => { if (ended) return; ended = true; running = false; clearInterval(tm); const sc = score();
-    info.textContent = `${found.size}/${words.length} kelime bulundu → ${sc} puan 🔤`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
-  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; grid.classList.remove('hide'); running = true; t0 = Date.now();
-    tm = setInterval(() => { left = Math.max(0, DUR - Math.floor((Date.now() - t0) / 1000)); info.textContent = `Süre: ${left} sn · Bulunan: ${found.size}/${words.length}`; if (left <= 0) finish(); }, 250); };
+  hintB.onclick = () => { if (!running || lockB || hints < 1) return; const rest = words.filter(w => !found.has(w)); if (!rest.length) return; hints--; const i = pos[rest[Math.floor(Math.random() * rest.length)]];
+    cells[i].classList.add('hnt'); setTimeout(() => cells[i] && cells[i].classList.remove('hnt'), 1800); hudUp(); };
+  timeB.onclick = () => { if (!running || extra < 1) return; extra--; deadline += 6000; say('+6 sn', '#3b9be0'); tick(); };
+  const finish = () => { if (ended) return; ended = true; running = false; clearInterval(tm); hintB.hidden = true; timeB.hidden = true;
+    info.textContent = `Süre doldu! ${round} tur, ${wordsFound} kelime, en iyi kombo ${bestCombo} → ${score} puan 🔤`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(score); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; grid.classList.remove('hide'); running = true; deadline = Date.now() + T0 * 1000; tm = setInterval(tick, 250); tick(); };
+  build(); hudUp();
   const ov = grid.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) clearInterval(tm); }).observe(document.body, { childList: true });
 }
 
-/* ---- Balon patlat: 30 sn. Balon +1, altın balon +3, bomba -3. Puan 0-80 ---- */
+/* ---- Balon patlat: kombo, altın balon, bomba, güçlendirici balonlar (❄️ yavaşlat, 💫 çift puan, ⏱️ +5 sn, 💥 büyük patlama) ---- */
 function balloonGame(done) {
   const cv = el('canvas', { class: 'cgame jgame' });
-  const info = el('div', { class: 'cginfo' }, 'Balonlara dokunup patlat! 🎈 +1, ⭐ altın balon +3, 💣 bomba -3. 30 saniyen var.');
+  const info = el('div', { class: 'cginfo' }, 'Balonlara dokunup patlat! 🎈 +1, ⭐ altın +5, 💣 bomba −3. Kaçırmadan patlatırsan kombo çarpanı artar. ❄️ yavaşlatır, 💫 çift puan, ⏱️ +5 sn, 💥 ekrandaki tüm balonları patlatır.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const close = openSheet('Balon patlat 🎈' + lvT('balloon'), cv, info, go);
-  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400, d = Math.min(devicePixelRatio || 1, 2), DUR = 30, night = isNight(), LV = Math.min(glv('balloon'), 15), SPD = 1 + (LV - 1) * .06;
+  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 400, d = Math.min(devicePixelRatio || 1, 2), night = isNight(), LV = Math.min(glv('balloon'), 15), SPD = 1 + (LV - 1) * .06;
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d);
-  let bs = [], pops = [], score = 0, t = 0, spawn = 0, last = 0, raf = 0, running = false, shake = 0;
+  const fx = mkFx(c), pw = { slow: 0, dbl: 0 }, EM = { s: '⭐', x: '💣', f: '❄️', d: '💫', t: '⏱️', k: '💥' };
+  let bs = [], score = 0, t = 0, spawn = 0, last = 0, raf = 0, running = false, shake = 0, flash = 0, combo = 0, bestCombo = 0, popped = 0, DUR = 30, nextPow = 6;
   const COL = ['#ff7aa8', '#a98bff', '#6cc6ff', '#7fdc9a', '#ffb86b'];
+  const mult = () => (1 + Math.min(3, Math.floor(combo / 5))) * (pw.dbl > 0 ? 2 : 1);
   const draw = () => {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#fdeaf3'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#2a2145' : pw.slow > 0 ? '#bfe9ff' : '#cfe8ff'); g.addColorStop(1, night ? '#1b1530' : '#fdeaf3'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.save(); if (shake > 0) c.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
     for (const b of bs) { c.strokeStyle = 'rgba(120,100,140,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(b.x, b.y + b.r * 1.2); c.quadraticCurveTo(b.x - 6, b.y + b.r * 2, b.x, b.y + b.r * 2.6); c.stroke();
-      c.fillStyle = b.k === 's' ? '#ffd54a' : b.k === 'x' ? '#3a3445' : b.col; c.beginPath(); c.ellipse(b.x, b.y, b.r, b.r * 1.2, 0, 0, 7); c.fill();
+      if (b.k === 's') { const gr = c.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.r * 2); gr.addColorStop(0, 'rgba(255,220,90,.7)'); gr.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = gr; c.beginPath(); c.arc(b.x, b.y, b.r * 2, 0, 7); c.fill(); }
+      c.fillStyle = b.k === 's' ? '#ffd54a' : b.k === 'x' ? '#3a3445' : 'fdtk'.includes(b.k) ? '#c9a7ee' : b.col; c.beginPath(); c.ellipse(b.x, b.y, b.r, b.r * 1.2, 0, 0, 7); c.fill();
       c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(b.x - b.r * .35, b.y - b.r * .45, b.r * .2, b.r * .3, .5, 0, 7); c.fill();
-      if (b.k !== 'b') { c.font = Math.floor(b.r * 1.1) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.k === 's' ? '⭐' : '💣', b.x, b.y); } }
-    c.restore();
-    for (const p of pops) { c.globalAlpha = Math.max(0, p.l); c.fillStyle = p.bad ? '#e5484d' : '#ee5f86'; c.font = '800 18px Quicksand,system-ui'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(p.t, p.x, p.y); c.globalAlpha = 1; }
+      if (b.k !== 'b') { c.font = Math.floor(b.r * 1.1) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(EM[b.k], b.x, b.y); } }
+    fx.draw(); c.restore();
+    if (flash > 0) { c.fillStyle = `rgba(229,72,77,${flash * .35})`; c.fillRect(0, 0, W, H); }
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = night ? '#fff' : '#7a3a55'; c.font = '700 16px Quicksand,system-ui'; c.fillText('🎈 ' + score, 12, 24);
     c.textAlign = 'right'; c.fillText(Math.max(0, Math.ceil(DUR - t)) + ' sn', W - 12, 24);
+    if (running && (combo >= 5 || pw.dbl > 0)) { c.textAlign = 'center'; c.fillStyle = '#ee5f86'; c.font = '800 18px Quicksand,system-ui'; c.fillText('x' + mult() + (combo ? ' · ' + combo + ' kombo' : ''), W / 2, 24); }
+    let ix = 12; c.textAlign = 'left'; c.font = '14px Quicksand,system-ui'; c.fillStyle = night ? '#fff' : '#7a3a55';
+    for (const [k, e] of [['slow', '❄️'], ['dbl', '💫']]) if (pw[k] > 0) { c.fillText(e + Math.ceil(pw[k]), ix, 46); ix += 44; }
+  };
+  const hit = b => {
+    if (b.k === 'b' || b.k === 's') { const v = (b.k === 's' ? 5 : 1) * mult(); score += v; popped++; combo++; bestCombo = Math.max(bestCombo, combo);
+      fx.pop(b.x, b.y, '+' + v, b.k === 's' ? '#e0a800' : '#ee5f86'); fx.burst(b.x, b.y, b.k === 's' ? '#ffd45e' : b.col, b.k === 's' ? 14 : 8); if (combo % 5 === 0) fx.pop(W / 2, H * .4, 'KOMBO x' + mult() + '!', '#a98bff'); }
+    else if (b.k === 'x') { score = Math.max(0, score - 3); combo = 0; flash = 1; shake = .3; fx.pop(b.x, b.y, '−3', '#e5484d'); fx.burst(b.x, b.y, '#555', 12); }
+    else { fx.burst(b.x, b.y, '#a98bff', 12);
+      if (b.k === 'f') { pw.slow = 5; fx.pop(b.x, b.y, 'Yavaş!', '#4aa3ff'); } else if (b.k === 'd') { pw.dbl = 7; fx.pop(b.x, b.y, 'Çift puan!', '#a98bff'); } else if (b.k === 't') { DUR += 5; fx.pop(b.x, b.y, '+5 sn', '#4aa3ff'); }
+      else { fx.pop(b.x, b.y, 'BÜYÜK PATLAMA!', '#e5484d'); shake = .25; for (const o of bs.slice()) if (o !== b && (o.k === 'b' || o.k === 's')) { hit(o); bs.splice(bs.indexOf(o), 1); } } }
   };
   const step = ts => {
-    const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; t += dt; shake = Math.max(0, shake - dt);
-    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.24, (.6 - t * .01) / (1 + (LV - 1) * .04)); const q = Math.random();
-      bs.push({ x: 26 + Math.random() * (W - 52), y: H + 40, r: 20 + Math.random() * 8, v: (70 + t * 3 + Math.random() * 40) * SPD, col: COL[Math.floor(Math.random() * COL.length)], k: q < .08 ? 's' : q < .14 + LV * .012 + .08 ? 'x' : 'b' }); }
-    bs.forEach(b => { b.y -= b.v * dt; b.x += Math.sin((t + b.v) * 2) * 8 * dt; }); bs = bs.filter(b => b.y > -60);
-    pops.forEach(p => { p.y -= 34 * dt; p.l -= dt * 1.6; }); pops = pops.filter(p => p.l > 0);
-    draw(); if (t >= DUR) { running = false; finish(); return; } raf = requestAnimationFrame(step);
+    const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; t += dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt * 2.2);
+    for (const k in pw) pw[k] = Math.max(0, pw[k] - dt);
+    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.24, (.6 - t * .01) / (1 + (LV - 1) * .04)); const q = Math.random(); let k = 'b';
+      if (t > nextPow) { k = ['f', 'd', 't', 'k'][Math.floor(Math.random() * 4)]; nextPow = t + 8 + Math.random() * 5; } else if (q < .07) k = 's'; else if (q < .07 + Math.min(.1 + t * .004 + (LV - 1) * .006, .26)) k = 'x';
+      bs.push({ x: 26 + Math.random() * (W - 52), y: H + 40, r: 20 + Math.random() * 8, v: (70 + t * 3 + Math.random() * 40) * SPD, col: COL[Math.floor(Math.random() * COL.length)], k }); }
+    const vs = pw.slow > 0 ? .5 : 1;
+    bs.forEach(b => { b.y -= b.v * vs * dt; b.x += Math.sin((t + b.v) * 2) * 8 * dt; });
+    bs = bs.filter(b => { if (b.y > -60) return true; if (b.k === 'b' || b.k === 's') combo = 0; return false; });
+    fx.upd(dt); draw(); if (t >= DUR) { running = false; finish(); return; } raf = requestAnimationFrame(step);
   };
   cv.addEventListener('pointerdown', e => { if (!running) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (Math.hypot(x - b.x, (y - b.y) / 1.2) < b.r * 1.25) {
-      const v = b.k === 's' ? 3 : b.k === 'x' ? -3 : 1; const before = score; score = Math.max(0, score + v);
-      pops.push({ x: b.x, y: b.y, l: 1, t: (v > 0 ? '+' : '') + (score - before || v), bad: v < 0 }); if (v < 0) shake = .3; bs.splice(i, 1); break; } } });
-  const finish = () => { const sc = score; info.textContent = `Süre doldu! ${sc} puan 🎈`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
+    for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (Math.hypot(x - b.x, (y - b.y) / 1.2) < b.r * 1.25) { bs.splice(i, 1); hit(b); break; } } });
+  const finish = () => { const sc = score; info.textContent = `Süre doldu! ${sc} puan 🎈 (${popped} balon, en iyi kombo ${bestCombo})`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; };
   go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Patlat patlat!'; running = true; last = performance.now(); raf = requestAnimationFrame(step); };
   draw();
   const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
 }
 
-/* ---- Ritim hafıza (Simon): tavşanın gösterdiği renk/ses dizisini tekrar et. Her tur 5 puan, sınır yok ---- */
+/* ---- Ritim hafıza (Simon): dizi tekrarı. Seri çarpanı, altın tur (çift puan), hız bonusu, 💗 ekstra can, 💡 tekrar göster ---- */
 function simonGame(done) {
   const COLS = [['#ff7aa8', '❤️', 262], ['#a98bff', '💜', 330], ['#6cc6ff', '💙', 392], ['#7fdc9a', '💚', 523]];
-  const pads = el('div', { class: 'sg' }), info = el('div', { class: 'cginfo' }, 'Tavşan sırayla ışıkları yakacak. Sonra aynı sırayla dokun!');
+  const pads = el('div', { class: 'sg' }), host = el('div', { class: 'fxhost' }, pads), hud = el('div', { class: 'ghud' }, ' ');
+  const hintB = el('button', { class: 'gtool', type: 'button', hidden: true }, '');
+  const tools = el('div', { class: 'gtools' }, hintB);
+  const info = el('div', { class: 'cginfo' }, 'Tavşan sırayla ışıkları yakacak. Sonra aynı sırayla dokun! Hatasız tur serisi çarpanı artırır, hızlı yanıt +2 bonus, her 5. tur ✨ altın (çift puan). 4 turda bir 💡 tekrar gösterme, 6 turda bir 💗 ekstra can kazanırsın.');
   const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
   const btns = COLS.map((cl, i) => { const b = el('button', { class: 'sp', type: 'button', style: `background:${cl[0]}`, 'aria-label': 'Düğme ' + (i + 1) }, cl[1]); b.onclick = () => press(i); pads.append(b); return b; });
-  const close = openSheet('Ritim hafıza 🎹' + lvT('simon'), pads, info, go);
-  const ov = pads.closest('.overlay'); let ac = null, seq = [], idx = 0, rounds = 0, playing = true, over = true;
+  const close = openSheet('Ritim hafıza 🎹' + lvT('simon'), host, hud, tools, info, go);
+  const ov = pads.closest('.overlay'); let ac = null, seq = [], idx = 0, rounds = 0, playing = true, over = true, score = 0, streak = 0, lives = 0, hints = 0, tRound = 0, bestStreak = 0;
   const alive = () => !ov || document.body.contains(ov);
+  const mult = () => 1 + Math.min(3, Math.floor(streak / 4));
+  const hudUp = () => { hud.textContent = over && !rounds ? ' ' : `Tur ${seq.length} · ⭐ ${score}` + (streak >= 4 ? ` · x${mult()}` : '') + (lives ? ' · 💗' + lives : '') + (seq.length % 5 === 0 && seq.length ? ' · ✨ altın tur' : '');
+    hintB.hidden = over || hints < 1; hintB.textContent = '💡 Tekrar göster (' + hints + ')'; };
+  const say = (txt, col) => floatTxt(host, host.clientWidth / 2, host.clientHeight / 2, txt, col);
   const tone = f => { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .0001; o.connect(g); g.connect(ac.destination);
     const n = ac.currentTime; g.gain.exponentialRampToValueAtTime(.25, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + .35); o.start(n); o.stop(n + .4); } catch (e) {} };
   const flash = (i, ms = 320) => { btns[i].classList.add('lit'); tone(COLS[i][2]); setTimeout(() => btns[i].classList.remove('lit'), ms); };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const showSeq = async () => { playing = true; info.textContent = 'Tavşan gösteriyor… 👀'; await wait(500); const gap = Math.max(200, 560 - (Math.min(glv('simon'), 15) - 1) * 25 - seq.length * 22);
-    for (const i of seq) { if (!alive()) return; flash(i, gap - 120); await wait(gap); } if (!alive() || over) return; playing = false; idx = 0; info.textContent = `Sıra sende! Tur ${seq.length}`; };
+  const showSeq = async () => { playing = true; hudUp(); info.textContent = seq.length % 5 === 0 ? '✨ Altın tur! Çift puan — tavşan gösteriyor… 👀' : 'Tavşan gösteriyor… 👀'; await wait(500); const gap = Math.max(200, 560 - (Math.min(glv('simon'), 15) - 1) * 25 - seq.length * 22);
+    for (const i of seq) { if (!alive()) return; flash(i, gap - 120); await wait(gap); } if (!alive() || over) return; playing = false; idx = 0; tRound = Date.now(); info.textContent = `Sıra sende! Tur ${seq.length}`; hudUp(); };
   const next = () => { seq.push(Math.floor(Math.random() * 4)); showSeq(); };
   const press = i => { if (playing || over) return; flash(i, 200);
-    if (seq[idx] === i) { idx++; if (idx === seq.length) { rounds++; playing = true; info.textContent = `Harika! ${rounds} tur ✔️`; setTimeout(() => { if (alive() && !over) next(); }, 800); } }
-    else { over = true; const sc = rounds * 5; info.textContent = `Yanlış sıra! ${rounds} tur tamamladın → ${sc} puan 🎹`; go.hidden = false; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(sc); }; } };
-  go.onclick = () => { go.hidden = true; seq = []; rounds = 0; over = false; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch (e) {} next(); };
+    if (seq[idx] === i) { idx++; if (idx === seq.length) { playing = true;
+        const sec = (Date.now() - tRound) / 1000, fast = sec < seq.length * .9 + 1, gold = seq.length % 5 === 0, v = (5 + (fast ? 2 : 0)) * mult() * (gold ? 2 : 1);
+        rounds++; score += v; bestStreak = Math.max(bestStreak, ++streak); say('+' + v + (gold ? ' ✨' : '') + (fast ? ' ⚡' : ''), gold ? '#e0a800' : '#ee5f86');
+        if (rounds % 4 === 0 && hints < 3) { hints++; setTimeout(() => say('💡 +1', '#a98bff'), 500); } if (rounds % 6 === 0 && lives < 2) { lives++; setTimeout(() => say('💗 +1', '#e5484d'), 900); }
+        info.textContent = `Harika! ${rounds} tur ✔️`; hudUp(); setTimeout(() => { if (alive() && !over) next(); }, 1000); } }
+    else if (lives > 0) { lives--; streak = 0; playing = true; info.textContent = 'Yanlış! 💗 can gitti, dizi tekrar gösteriliyor'; say('💔', '#e5484d'); hudUp(); setTimeout(() => { if (alive() && !over) showSeq(); }, 900); }
+    else { over = true; info.textContent = `Yanlış sıra! ${rounds} tur, en iyi seri ${bestStreak} → ${score} puan 🎹`; hintB.hidden = true; go.hidden = false; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; close(); done(score); }; } };
+  hintB.onclick = () => { if (playing || over || hints < 1) return; hints--; showSeq(); };
+  go.onclick = () => { go.hidden = true; seq = []; rounds = 0; score = 0; streak = 0; lives = 0; hints = 0; bestStreak = 0; over = false; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch (e) {} next(); };
 }
 
 /* ---- Oyun listesi, menü ve haftalık düello ---- */
 const GAMEDEF = [
   { k: 'carrot', ic: '🥕', t: 'Havuç toplama', sub: 'Kombo, altın havuç, güçlendiriciler' },
-  { k: 'memory', ic: '🃏', t: 'Eşleştirme', sub: 'Çiftleri bul' },
-  { k: 'jump', ic: '🐰', t: 'Zıpla', sub: 'Platformlarda zıpla' },
-  { k: 'merge', ic: '🌸', t: 'Birleştir', sub: 'Aynı resimleri birleştir' },
-  { k: 'snake', ic: '🐍', t: 'Havuç yılanı', sub: 'Havuç ye, uzayıp git' },
-  { k: 'words', ic: '🔤', t: 'Kelime avı', sub: '60 sn · gizli kelimeler' },
-  { k: 'balloon', ic: '🎈', t: 'Balon patlat', sub: '30 sn · bombalardan kaç' },
-  { k: 'simon', ic: '🎹', t: 'Ritim hafıza', sub: 'Diziyi aynen tekrar et' },
+  { k: 'memory', ic: '🃏', t: 'Eşleştirme', sub: 'Turlar, kombo, altın çift' },
+  { k: 'jump', ic: '🐰', t: 'Zıpla', sub: 'Böcek, roket, kalkan' },
+  { k: 'merge', ic: '🌸', t: 'Birleştir', sub: 'Kombo, geri al, bomba' },
+  { k: 'snake', ic: '🐍', t: 'Havuç yılanı', sub: 'Böcek, hayalet, kombo' },
+  { k: 'words', ic: '🔤', t: 'Kelime avı', sub: 'Altın kelime, ipucu, turlar' },
+  { k: 'balloon', ic: '🎈', t: 'Balon patlat', sub: 'Kombo, güçlendirici balonlar' },
+  { k: 'simon', ic: '🎹', t: 'Ritim hafıza', sub: 'Altın tur, can, ipucu' },
 ];
 const DK = GAMEDEF.map(g => g.k), GDEF = Object.fromEntries(GAMEDEF.map(g => [g.k, g]));
 const duelTot = (d, r) => d ? DK.reduce((n, k) => n + ((d[k] && d[k][r]) || 0), 0) : 0;
