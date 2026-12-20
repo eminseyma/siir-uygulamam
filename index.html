@@ -1898,7 +1898,7 @@ function jumpGame(done) {
   const W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), H = 430, d = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.scale(d, d); c.imageSmoothingEnabled = false;
-  const night = isNight(), SC = .95, LV = Math.min(glv('jump'), 15), PW = Math.max(40, 58 - (LV - 1) * 2), fx = mkFx(c);
+  const night = isNight(), SC = .95, LV = Math.min(glv('jump'), 15), PW = Math.max(48, 64 - (LV - 1) * 1.5), fx = mkFx(c);
   const [jw, jh, jd] = (OUT[o] && OUT[o].jump) || SPR.jump.concat(0);
   const EM = { heart: '💗', star: '⭐', gold: '🥕', rocket: '🚀', shield: '🛡️', dbl: '💫' };
   let p, cam, plats, topY, got, bestH, tx, last, dir, over, t, combo, bestCombo, miss, pw, bugs, flash, shake;
@@ -1909,13 +1909,13 @@ function jumpGame(done) {
     while (topY > -H) addPlat();
   };
   const addPlat = () => {
-    const h = Math.max(0, (H - 40 - topY) / 100), gap = Math.min(52 + h * 3.5 + Math.random() * 28 + (LV - 1) * 3, 124 + (LV - 1) * 2), w = Math.max(PW * .55, PW - h * 1.3);
-    topY -= gap; const mv = h > 4 && Math.random() < Math.min(.3 + (LV - 1) * .03, (.05 + (LV - 1) * .01) * h);
-    const frag = !mv && h > 6 && Math.random() < Math.min(.28, (h - 6) * .03 + (LV - 1) * .01);
-    const pl = { x: w / 2 + 8 + Math.random() * (W - w - 16), y: topY, w, t: mv ? 1 : frag ? 2 : 0, v: 40 + Math.random() * 40 + h * 7 };
+    const h = Math.max(0, (H - 40 - topY) / 100), gap = Math.min(46 + h * 2 + Math.random() * 22 + (LV - 1) * 2, 105 + (LV - 1)), w = Math.max(PW * .7, PW - h * .8);
+    topY -= gap; const mv = h > 6 && Math.random() < Math.min(.22 + (LV - 1) * .015, (.03 + (LV - 1) * .006) * h);
+    const frag = !mv && h > 10 && Math.random() < Math.min(.15, (h - 10) * .02 + (LV - 1) * .006);
+    const pl = { x: w / 2 + 8 + Math.random() * (W - w - 16), y: topY, w, t: mv ? 1 : frag ? 2 : 0, v: 30 + Math.random() * 30 + h * 4 };
     const q = Math.random(); if (q < .035) pl.item = 'gold'; else if (q < .08) pl.item = 'star'; else if (q < .28) pl.item = 'heart'; else if (h > 3 && q < .34) pl.item = ['rocket', 'shield', 'dbl'][Math.floor(Math.random() * 3)];
     plats.push(pl);
-    if (!pl.item && h > 5 && Math.random() < Math.min(.2, (h - 5) * .02 + (LV - 1) * .006)) bugs.push({ cx: 30 + Math.random() * (W - 60), y: topY + gap / 2, amp: 20 + Math.random() * 40, ph: Math.random() * 6, sp: 1.5 + Math.random() });
+    if (!pl.item && h > 9 && Math.random() < Math.min(.1, (h - 9) * .012 + (LV - 1) * .004)) bugs.push({ cx: 30 + Math.random() * (W - 60), y: topY + gap / 2, amp: 20 + Math.random() * 40, ph: Math.random() * 6, sp: 1.5 + Math.random() });
   };
   const move = e => { const r = cv.getBoundingClientRect(); tx = Math.max(16, Math.min(W - 16, e.clientX - r.left)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
@@ -1956,19 +1956,19 @@ function jumpGame(done) {
   const step = ts => {
     const dt = Math.min((ts - last) / 1000 || 0, .033); last = ts; t += dt;
     for (const k in pw) pw[k] = Math.max(0, pw[k] - dt); flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt);
-    const dx = tx - p.x; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; p.x += Math.sign(dx) * Math.min(Math.abs(dx), 380 * dt); }
+    const dx = tx - p.x; if (Math.abs(dx) > 1) { dir = dx > 0 ? 1 : -1; p.x += Math.sign(dx) * Math.min(Math.abs(dx), 460 * dt); }
     const prev = p.y;
     if (pw.rocket > 0) { p.vy = -640; p.y += p.vy * dt; fx.burst(p.x, p.y + 6, '#ffb347', 1); }
     else p.vy += 1000 * dt, p.y += p.vy * dt;
     for (const pl of plats) {
       if (pl.t === 1) { pl.x += pl.v * dt; if (pl.x < pl.w / 2 || pl.x > W - pl.w / 2) pl.v = -pl.v; }
-      if (pw.rocket <= 0 && p.vy > 0 && prev <= pl.y + 2 && p.y >= pl.y && Math.abs(p.x - pl.x) < pl.w / 2 + 8) {
-        p.vy = -560; p.y = pl.y; if (pl.t === 2) pl.gone = true;
+      if (pw.rocket <= 0 && p.vy > 0 && prev <= pl.y + 2 && p.y >= pl.y && Math.abs(p.x - pl.x) < pl.w / 2 + 12) {
+        p.vy = -600; p.y = pl.y; if (pl.t === 2) pl.gone = true;
         if (pl.item) take(pl); else if (pl.y < H - 50 && ++miss >= 3) combo = 0;
       }
     }
     if (pw.rocket <= 0) for (let i = bugs.length - 1; i >= 0; i--) { const b = bugs[i];
-      if (Math.hypot(bugX(b) - p.x, b.y - (p.y - 14)) < 22) { bugs.splice(i, 1);
+      if (Math.hypot(bugX(b) - p.x, b.y - (p.y - 14)) < 18) { bugs.splice(i, 1);
         if (pw.shield > 0) { pw.shield = 0; fx.pop(p.x, p.y - 40, 'Kalkan!', '#4aa3ff'); fx.burst(p.x, p.y - 14, '#8ec5ff', 12); }
         else { got = Math.max(0, got - 2); combo = 0; flash = 1; shake = .3; fx.pop(p.x, p.y - 40, '−2', '#e5484d'); fx.burst(p.x, p.y - 14, '#7c5a3a', 10); } } }
     if (p.y < cam + H * .42) cam = p.y - H * .42;
