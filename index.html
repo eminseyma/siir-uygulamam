@@ -2277,6 +2277,76 @@ function simonGame(done) {
   go.onclick = () => { go.hidden = true; seq = []; rounds = 0; score = 0; streak = 0; lives = 0; hints = 0; bestStreak = 0; over = false; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch (e) {} next(); };
 }
 
+/* ---- Blok patlat (Block Blast tarzı): parçaları 8x8 tahtaya sürükle, dolu satır/sütun patlar. Kombo, 💣 bomba, 🔄 yenile. Puan = puan/10 ---- */
+function blocksGame(done) {
+  const LV = Math.min(glv('blocks'), 15), N = 8, COLS = ['#ff7aa8', '#a98bff', '#6cc6ff', '#7fdc9a', '#ffb86b', '#ff8f8f'];
+  const cv = el('canvas', { class: 'cgame jgame' }), hud = el('div', { class: 'ghud' }, ' ');
+  const bombB = el('button', { class: 'gtool', type: 'button' }, ''), refB = el('button', { class: 'gtool', type: 'button' }, '');
+  const tools = el('div', { class: 'gtools' }, bombB, refB);
+  const info = el('div', { class: 'cginfo' }, 'Parçaları tahtaya sürükle. Dolu satır ya da sütun patlar. Art arda patlatırsan kombo çarpanı artar. 3 kombo = 💣 (bir kareye dokun, 3x3 alan temizlenir), her 6 satırda 🔄 yeni parçalar. Hiçbir parça sığmazsa oyun biter.');
+  const go = el('button', { class: 'btn', type: 'button' }, 'Başla');
+  const close = openSheet('Blok patlat 🧱' + lvT('blocks'), cv, hud, tools, info, go);
+  const sheet = cv.closest('.sheet'), W = Math.min(340, (sheet ? sheet.clientWidth : 340) - 40), cs = Math.floor(W / N), BW = cs * N, TY = BW + 12, H = TY + 100, d = Math.min(devicePixelRatio || 1, 2), night = isNight(), fx = mkFx(cv.getContext('2d'));
+  cv.width = BW * d; cv.height = H * d; cv.style.width = BW + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.scale(d, d);
+  const rot = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+  const BASE = [[[[1]], 0, .3], [[[1, 1]], 0, 1], [[[1, 1, 1]], .3, 1], [[[1, 1, 1, 1]], .6, 1], [[[1, 1, 1, 1, 1]], 1, 1], [[[1, 1], [1, 1]], 0, 1], [[[1, 1, 1], [1, 1, 1], [1, 1, 1]], 1, 1], [[[1, 1, 1], [1, 1, 1]], .5, 1],
+    [[[1, 1], [1, 0]], 0, 1], [[[1, 1, 1], [1, 0, 0], [1, 0, 0]], .8, 1], [[[1, 1, 0], [0, 1, 1]], .7, 1], [[[0, 1, 1], [1, 1, 0]], .7, 1], [[[1, 1, 1], [0, 1, 0]], .5, 1]];
+  const SHAPES = []; for (const [m, h, w] of BASE) { let x = m; const seen = new Set(); for (let i = 0; i < 4; i++) { const k = JSON.stringify(x); if (!seen.has(k)) { seen.add(k); SHAPES.push({ s: x, h, w }); } x = rot(x); } }
+  let board, pieces, drag, armed, pts, streak, noClear, lines, placed, bombs, refs, running = false, over = false, raf = 0, last = 0, best = 0, flashT = 0;
+  const mult = () => 1 + Math.min(3, Math.floor(streak / 2));
+  const can = (s, r, c0) => { for (let y = 0; y < s.length; y++) for (let x = 0; x < s[0].length; x++) if (s[y][x]) { const rr = r + y, cc = c0 + x; if (rr < 0 || cc < 0 || rr >= N || cc >= N || board[rr][cc]) return false; } return true; };
+  const fits = s => { for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) if (can(s, r, q)) return true; return false; };
+  const genSet = () => { const dd = Math.min(1, placed / 70 + (LV - 1) * .04);
+    for (let tr = 0; tr < 30; tr++) { const set = []; for (let i = 0; i < 3; i++) { const ws = SHAPES.map(p => (p.h >= .5 ? .4 + dd * 1.2 : 1.2 - dd * .6) * p.w), tot = ws.reduce((a, b) => a + b, 0); let q = Math.random() * tot, k = 0; while (k < ws.length - 1 && (q -= ws[k]) > 0) k++; set.push({ s: SHAPES[k].s, col: COLS[Math.floor(Math.random() * COLS.length)] }); }
+      pieces = set; if (set.some(p => fits(p.s)) || tr === 29) return; } };
+  const reset = () => { board = Array.from({ length: N }, () => Array(N).fill(0)); drag = null; armed = false; pts = 0; streak = 0; noClear = 0; lines = 0; placed = 0; bombs = 0; refs = 0; over = false; best = 0; genSet(); };
+  const hudUp = () => { hud.textContent = `🧱 ${Math.floor(pts / 10)} puan` + (streak >= 2 ? ` · x${mult()} (${streak} kombo)` : '') + ` · ${lines} satır` + (armed ? ' · 💣 bir kareye dokun!' : ''); bombB.textContent = '💣 Bomba (' + bombs + ')'; bombB.disabled = bombs < 1 || over || !running; refB.textContent = '🔄 Yenile (' + refs + ')'; refB.disabled = refs < 1 || over || !running; };
+  const cellXY = (r, q) => [q * cs + cs / 2, r * cs + cs / 2];
+  const blk = (x, y, s, col, a = 1) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.roundRect(x + 1, y + 1, s - 2, s - 2, s * .22); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.roundRect(x + s * .15, y + s * .12, s * .7, s * .2, s * .1); c.fill(); c.globalAlpha = 1; };
+  const target = () => { if (!drag) return null; const s = pieces[drag.i].s, ox = drag.x - s[0].length * cs / 2, oy = drag.y - s.length * cs / 2 - cs * 1.6; return [Math.round(oy / cs), Math.round(ox / cs)]; };
+  const draw = () => {
+    c.fillStyle = night ? '#2a2145' : '#eef0ff'; c.fillRect(0, 0, BW, H); c.fillStyle = night ? '#1f1836' : '#dfe3fb'; c.beginPath(); c.roundRect(0, 0, BW, BW, 14); c.fill();
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { c.fillStyle = (Math.floor(r / 4) + Math.floor(q / 4)) % 2 ? (night ? '#2b2248' : '#e9ecfd') : (night ? '#241c3f' : '#d6dbf8'); c.fillRect(q * cs + 1, r * cs + 1, cs - 2, cs - 2); if (board[r][q]) blk(q * cs, r * cs, cs, board[r][q]); }
+    if (drag) { const t = target(), p = pieces[drag.i]; if (t && can(p.s, t[0], t[1])) for (let y = 0; y < p.s.length; y++) for (let x = 0; x < p.s[0].length; x++) if (p.s[y][x]) blk((t[1] + x) * cs, (t[0] + y) * cs, cs, p.col, .4); }
+    pieces.forEach((p, i) => { if (!p || (drag && drag.i === i)) return; const w = p.s[0].length, h = p.s.length, tc = Math.min(cs * .66, (BW / 3 - 14) / Math.max(w, h)), sx = i * BW / 3 + (BW / 3 - w * tc) / 2, sy = TY + (96 - h * tc) / 2, ok = fits(p.s);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p.s[y][x]) blk(sx + x * tc, sy + y * tc, tc, ok ? p.col : '#b9b4c4'); });
+    if (drag) { const p = pieces[drag.i]; for (let y = 0; y < p.s.length; y++) for (let x = 0; x < p.s[0].length; x++) if (p.s[y][x]) blk(drag.x - p.s[0].length * cs / 2 + x * cs, drag.y - p.s.length * cs / 2 - cs * 1.6 + y * cs, cs, p.col, .95); }
+    fx.draw(); if (flashT > 0) { c.fillStyle = `rgba(255,255,255,${flashT * .5})`; c.fillRect(0, 0, BW, BW); }
+  };
+  const afterChange = () => { hudUp(); if (over) return; if (!pieces.some(Boolean)) genSet();
+    if (!pieces.some(p => p && fits(p.s))) { if (bombs < 1 && refs < 1) end(); else info.textContent = 'Hiçbir parça sığmıyor! 💣 ya da 🔄 kullan.'; } };
+  const place = (i, r, q) => { const p = pieces[i]; let cells = 0;
+    for (let y = 0; y < p.s.length; y++) for (let x = 0; x < p.s[0].length; x++) if (p.s[y][x]) { board[r + y][q + x] = p.col; cells++; }
+    pieces[i] = null; placed++; pts += cells;
+    const rows = [], cols = []; for (let a = 0; a < N; a++) { if (board[a].every(Boolean)) rows.push(a); if (board.every(row => row[a])) cols.push(a); }
+    const n = rows.length + cols.length;
+    if (n) { const set = new Set(); rows.forEach(a => { for (let b = 0; b < N; b++) set.add(a * N + b); }); cols.forEach(a => { for (let b = 0; b < N; b++) set.add(b * N + a); });
+      set.forEach(k => { const rr = Math.floor(k / N), cc = k % N, [x, y] = cellXY(rr, cc); fx.burst(x, y, board[rr][cc] || '#fff', 3); board[rr][cc] = 0; });
+      streak++; noClear = 0; best = Math.max(best, streak); lines += n; const m = mult(), g = n * n * 10 * m; pts += g;
+      fx.pop(BW / 2, BW / 2, '+' + Math.floor(g / 10) + (n > 1 ? '  ' + n + ' SATIR!' : ''), n > 1 ? '#a98bff' : '#ee5f86'); flashT = n > 1 ? .6 : .3;
+      if (streak % 3 === 0 && bombs < 2) { bombs++; fx.pop(BW / 2, BW / 2 + 26, '💣 +1', '#e0a800'); }
+      if (Math.floor(lines / 6) > Math.floor((lines - n) / 6) && refs < 2) { refs++; fx.pop(BW / 2, BW / 2 + 48, '🔄 +1', '#3b9be0'); }
+      if (board.every(row => row.every(v => !v))) { pts += 300; fx.pop(BW / 2, BW / 2 - 30, 'TAHTA TEMİZ! +30 ✨', '#e0a800'); }
+    } else if (++noClear >= 3) streak = 0;
+    afterChange(); };
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { if (!running || over) return; const [x, y] = pt(e);
+    if (armed && y < BW) { const q = Math.floor(x / cs), r = Math.floor(y / cs); for (let a = r - 1; a <= r + 1; a++) for (let b = q - 1; b <= q + 1; b++) if (a >= 0 && b >= 0 && a < N && b < N) { if (board[a][b]) { const [cx, cy] = cellXY(a, b); fx.burst(cx, cy, board[a][b], 3); } board[a][b] = 0; }
+      armed = false; bombs--; fx.pop(x, y, '💥', '#e5484d'); afterChange(); return; }
+    if (y >= TY - 6) { const i = Math.min(2, Math.floor(x / (BW / 3))); if (pieces[i]) { drag = { i, x, y }; try { cv.setPointerCapture(e.pointerId); } catch (z) {} } } });
+  cv.addEventListener('pointermove', e => { if (!drag) return; [drag.x, drag.y] = pt(e); });
+  const up = () => { if (!drag) return; const t = target(), i = drag.i; drag = null; if (t && can(pieces[i].s, t[0], t[1])) place(i, t[0], t[1]); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+  bombB.onclick = () => { if (bombs < 1 || over || !running) return; armed = !armed; hudUp(); };
+  refB.onclick = () => { if (refs < 1 || over || !running) return; refs--; genSet(); afterChange(); info.textContent = 'Yeni parçalar geldi 🔄'; };
+  const frame = ts => { const dt = Math.min((ts - last) / 1000 || 0, .05); last = ts; flashT = Math.max(0, flashT - dt * 2); fx.upd(dt); draw(); raf = requestAnimationFrame(frame); };
+  const end = () => { over = true; running = false; hudUp(); const sc = Math.floor(pts / 10); info.textContent = `Bitti! ${lines} satır, en iyi kombo ${best} → ${sc} puan 🧱`; go.textContent = 'Kaydet ve kapat'; go.disabled = false; go.onclick = () => { go.disabled = true; cancelAnimationFrame(raf); close(); done(sc); }; };
+  go.onclick = () => { go.disabled = true; go.textContent = 'Oynuyor…'; info.textContent = 'Parçaları sürükle, satırları patlat!'; reset(); running = true; hudUp(); };
+  reset(); hudUp(); last = performance.now(); raf = requestAnimationFrame(frame);
+  const ov = cv.closest('.overlay'); if (ov) new MutationObserver(() => { if (!document.body.contains(ov)) { cancelAnimationFrame(raf); running = false; } }).observe(document.body, { childList: true });
+}
+
 /* ---- Oyun listesi, menü ve haftalık düello ---- */
 const GAMEDEF = [
   { k: 'carrot', ic: '🥕', t: 'Havuç toplama', sub: 'Kombo, altın havuç, güçlendiriciler' },
@@ -2287,10 +2357,11 @@ const GAMEDEF = [
   { k: 'words', ic: '🔤', t: 'Kelime avı', sub: 'Altın kelime, ipucu, turlar' },
   { k: 'balloon', ic: '🎈', t: 'Balon patlat', sub: 'Kombo, güçlendirici balonlar' },
   { k: 'simon', ic: '🎹', t: 'Ritim hafıza', sub: 'Altın tur, can, ipucu' },
+  { k: 'blocks', ic: '🧱', t: 'Blok patlat', sub: 'Sürükle, satır patlat, kombo' },
 ];
 const DK = GAMEDEF.map(g => g.k), GDEF = Object.fromEntries(GAMEDEF.map(g => [g.k, g]));
 const duelTot = (d, r) => d ? DK.reduce((n, k) => n + ((d[k] && d[k][r]) || 0), 0) : 0;
-const RUN = { carrot: carrotGame, memory: memoryGame, jump: jumpGame, merge: mergeGame, snake: snakeGame, words: wordsGame, balloon: balloonGame, simon: simonGame };
+const RUN = { carrot: carrotGame, memory: memoryGame, jump: jumpGame, merge: mergeGame, snake: snakeGame, words: wordsGame, balloon: balloonGame, simon: simonGame, blocks: blocksGame };
 function duelPanel(play, close) {
   const d = bunny && bunny.duel; if (!d) return el('div');
   const me = role, ot = oth(role);
@@ -2687,7 +2758,7 @@ function bunnyView() {
   const afterGame = async (kind, score) => {
     try {
       const r = await bapi('game', { score, kind }); setBunny(r.bunny);
-      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : kind === 'jump' ? 'Ne kadar yükseğe çıktım! 🐰' : kind === 'merge' ? 'Çok güzel birleştirdin! 🌸' : kind === 'snake' ? 'Sss… çok uzadım! 🐍' : kind === 'words' ? 'Kelimeleri buldun, çok zekisin! 🔤' : kind === 'balloon' ? 'Pat pat pat! 🎈' : kind === 'simon' ? 'Ne güzel hatırlıyorsun! 🎹' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
+      const p = me.pet; if (p) { p.lift = 0; p.set('dance', 2.4); p.burst(6); p.say(kind === 'memory' ? 'Ne kadar zekisin! 🃏' : kind === 'jump' ? 'Ne kadar yükseğe çıktım! 🐰' : kind === 'merge' ? 'Çok güzel birleştirdin! 🌸' : kind === 'snake' ? 'Sss… çok uzadım! 🐍' : kind === 'words' ? 'Kelimeleri buldun, çok zekisin! 🔤' : kind === 'balloon' ? 'Pat pat pat! 🎈' : kind === 'simon' ? 'Ne güzel hatırlıyorsun! 🎹' : kind === 'blocks' ? 'Ne güzel yerleştirdin! 🧱' : (score >= 5 ? 'Çok güzel toplamışsın! 🥕' : 'Bir daha oynayalım mı? 🐰'), 3000); }
       const L = r.lvlup || {};
       const lvMsg = [L.game ? `${GDEF[kind].t} Sv.${L.game} oldu! 🎉` : '', L.player ? `Sen Sv.${L.player} oldun: ${titleOf(L.player)} 🏅` : '', L.team ? `Yuvamız Sv.${L.team} oldu! Yeni kıyafet açılmış olabilir 👗` : ''].filter(Boolean).join(' ');
       if (lvMsg && p) p.say('Seviye atladın! 🎉', 3200);
