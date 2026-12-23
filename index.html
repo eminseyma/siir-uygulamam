@@ -361,6 +361,22 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .fcard.gld .ft{border-color:#e0a800;box-shadow:0 0 10px rgba(255,200,60,.7)}
 .wchip.gold{border-color:#e0a800;background:rgba(255,213,74,.25)}.wc.hnt{background:#ffe08a!important;animation:shk .4s 3}
 .shk{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#ny-snow{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.nyfw{position:fixed;inset:0;z-index:60;background:#120822;animation:nyfin .4s both;touch-action:none}.nyfw.out{opacity:0;transition:opacity .4s}.nyfw canvas{position:absolute;inset:0;width:100%;height:100%}
+.nyfw .nyt{position:absolute;left:0;right:0;top:16%;text-align:center;color:#fff;pointer-events:none;padding:0 20px;display:flex;flex-direction:column;gap:6px}
+.nyfw .nyt b{font-family:var(--display);font-size:clamp(1.8rem,8vw,2.8rem);text-shadow:0 0 18px rgba(255,143,171,.8);animation:nytitle 1.2s ease-out both}.nyfw .nyt span{font-family:var(--hand);font-size:1.5rem;opacity:.9}
+.nyx{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1rem;cursor:pointer}
+.nycd{position:fixed;inset:0;z-index:55;background:rgba(18,8,34,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer}.nycd small{font-family:var(--hand);font-size:1.8rem;opacity:.9}.nycd small:last-child{font-size:1.1rem;opacity:.5;margin-top:10px}
+.nycd b{font-family:var(--display);font-size:9rem;line-height:1;text-shadow:0 0 30px rgba(255,143,171,.9)}.nycd b.pop{animation:nypop .9s ease-out}
+@keyframes nypop{0%{transform:scale(1.6);opacity:0}30%{opacity:1}100%{transform:scale(1)}}@keyframes nyfin{from{opacity:0}}@keyframes nytitle{from{transform:scale(.6);opacity:0}}
+.nybig{text-align:center;font-family:var(--display);font-size:2rem;color:var(--rose);margin:4px 0 2px}.nysub{text-align:center;color:var(--muted);font-weight:600;margin-bottom:10px}
+.nybtns{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.nytxt{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface-solid);color:var(--ink);resize:vertical;box-sizing:border-box;margin-bottom:8px}
+.nywish{background:var(--surface-solid);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;margin:8px 0;animation:nyin .5s both;animation-delay:calc(var(--i,0)*.12s)}.nywish b{display:block;font-size:.8rem;color:var(--rose)}.nywish p{margin:4px 0 0;font-family:var(--hand);font-size:1.3rem;line-height:1.25}
+@keyframes nyin{from{opacity:0;transform:translateY(8px)}}
+.nybanner{display:block;width:100%;border:1.5px solid var(--line);background:linear-gradient(135deg,rgba(229,72,77,.13),rgba(124,192,138,.2));border-radius:18px;padding:11px 14px;font:inherit;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.rm-tree{right:14px;bottom:76px;width:52px;height:88px}.rm-tree .o{animation:nyblink 1.4s infinite alternate}.rm-tree .o:nth-of-type(2n){animation-delay:.5s}.rm-tree .o:nth-of-type(3n){animation-delay:.9s}@keyframes nyblink{to{opacity:.3}}
+.stage.night .rm-tree .o{filter:drop-shadow(0 0 3px #ffd36b)}
 .cginfo{text-align:center;color:var(--muted);font-weight:600;font-size:.88rem;margin:0 0 12px;line-height:1.4}
 .pet-xp[hidden],.pet-umb[hidden]{display:none!important}
 .pet-xp{position:absolute;display:block;image-rendering:pixelated;pointer-events:none;transform-origin:50% 100%}
@@ -1172,9 +1188,9 @@ const sprUrl = n => `bunny/${n}.png`;
 const OUT = {"gingham":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]},"gingham_blue":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night_violet":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess_ice":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry_berry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener_denim":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]}};
 const OUTFITS = [['classic', 'Klasik', 'Her zamanki tavşanımız'], ['gingham', 'Kırmızı Kareli Elbise', 'Piknik havası'], ['night', 'Gece Elbisesi', 'Yıldızlı gece'], ['princess', 'Prenses Elbisesi', 'Pembe prenses'], ['strawberry', 'Çilek Elbisesi', 'Tatlı çilekler'], ['gardener', 'Papatyalı Bahçıvan', 'Yeşil bahçıvan tulumu'], ['gingham_blue', 'Mavi Kareli Elbise', 'Serin piknik'], ['strawberry_berry', 'Yaban Mersini Elbisesi', 'Mor meyveler'], ['night_violet', 'Mor Gece Elbisesi', 'Büyülü gece'], ['gardener_denim', 'Denim Bahçıvan', 'Mavi tulum'], ['princess_ice', 'Buz Prenses Elbisesi', 'Nane prensesi']];
 /* ---- Aksesuarlar (şapka + toka): kıyafetten bağımsız, her pozda kafaya oturur ---- */
-const ACCS = { hat: [['party', 'Parti Şapkası'], ['flower', 'Çiçek'], ['straw', 'Hasır Şapka'], ['crown', 'Mini Taç'], ['top', 'Silindir Şapka']],
-  clip: [['heart', 'Kalp Toka'], ['star', 'Yıldız Toka'], ['daisy', 'Papatya Toka'], ['bowblue', 'Mavi Fiyonk']] };
-const ACC_SZ = {"hat_party":[10,9],"hat_crown":[9,6],"hat_top":[10,7],"hat_flower":[10,6],"hat_straw":[12,6],"clip_star":[7,6],"clip_heart":[7,5],"clip_daisy":[7,5],"clip_bowblue":[7,5]};
+const ACCS = { hat: [['party', 'Parti Şapkası'], ['flower', 'Çiçek'], ['straw', 'Hasır Şapka'], ['crown', 'Mini Taç'], ['top', 'Silindir Şapka'], ['santa', 'Yılbaşı Şapkası 🎅']],
+  clip: [['heart', 'Kalp Toka'], ['star', 'Yıldız Toka'], ['daisy', 'Papatya Toka'], ['bowblue', 'Mavi Fiyonk'], ['snow', 'Kar Tanesi ❄️']] };
+const ACC_SZ = {"hat_party":[10,9],"hat_crown":[9,6],"hat_top":[10,7],"hat_flower":[10,6],"hat_straw":[12,6],"clip_star":[7,6],"clip_heart":[7,5],"clip_daisy":[7,5],"clip_bowblue":[7,5],"hat_santa":[11,11],"clip_snow":[9,9]};
 const ACC_K = 1.5;
 /* poz: [şapka x, şapka taban y, şapka dönüş°, toka x, toka y, toka dönüş°] (özgün kutu pikselleri) */
 const ACC_AN = {"front":[24,30,0,32,15,10],"back":[22,28,0,28,14,10],"sit":[37,27,10,37,11,10],"sleep":[34,23,-15,45,20,0],"sing":[22,29,0,30,15,10],"jump":[41,20,22,26,6,0],"peek":[16,28,0,20,12,10],"carrot":[26,22,0,31,12,10],"walk0":[40,24,18,29,9,10],"walk1":[41,26,18,30,9,10],"walk2":[40,25,18,29,9,10],"walk3":[40,25,18,29,9,10]};
@@ -1291,6 +1307,7 @@ LINES.sulk.push('Bana bakmıyorsun bile…', 'Küsmedim… biraz küstüm 😤',
 
 const sayFor = mood => {
   const h = new Date().getHours();
+  if (nySeason() && mood !== 'sleep' && Math.random() < .22) return pick(nyLines());
   if (mood === 'ok' || mood === 'happy') { const sl = smartLines(); if (sl.length && Math.random() < .6) return pick(sl); }
   if ((mood === 'ok' || mood === 'happy') && Math.random() < .25) return h < 11 ? 'Günaydın! ☀️' : h >= 18 ? 'İyi akşamlar 🌙 Bugün nasıldı?' : 'Bir şeyler yedin mi? 🍽️';
   return pick(LINES[mood]);
@@ -2656,7 +2673,7 @@ function roomBuild(stage, o) {
     <div class="rm rm-curtain" style="left:76px"></div><div class="rm rm-curtain" style="left:184px"></div>
     <div class="rm rm-win" data-k="day" data-w="clear"><i class="sun"></i><i class="cloud"></i><i class="moon"></i><i class="star" style="left:20px;top:20px"></i><i class="star" style="left:44px;top:50px"></i><i class="star" style="left:12px;top:60px;width:3px;height:3px"></i><i class="star" style="left:82px;top:58px;width:3px;height:3px"></i><i class="drops"></i><i class="flakes"></i><i class="cross-v"></i><i class="cross-h"></i><span class="rm-temp"></span></div>
     <div class="rm rm-rug"></div>
-    <div class="rm rm-lamp"><div class="rm rm-glow"></div><i></i></div>`;
+    <div class="rm rm-lamp"><div class="rm rm-glow"></div><i></i></div>${nySeason() ? NY_TREE : ''}`;
   const cal = el('button', { class: 'rm rm-cal', type: 'button', 'aria-label': 'Buluşma takvimi' });
   const bowl = el('button', { class: 'rm-btn rm-bowl', type: 'button', 'aria-label': 'Yemek kabı' }, el('div', { class: 'b' }));
   const toy = el('button', { class: 'rm-btn rm-toy', type: 'button', 'aria-label': 'Oyuncak sandığı' }, el('div', { class: 'b' }));
@@ -2682,6 +2699,133 @@ function roomBuild(stage, o) {
   stage.prepend(...wrap.children);
   return update;
 }
+
+/* ---- Yılbaşı paketi: kar, geri sayım, 00:00 havai fişeği, şapka, oda ağacı, dilek kapsülü ---- */
+const TRMS = 3 * 3600e3;
+const trD = (t = Date.now()) => new Date(t + TRMS);                       // getUTC* = Türkiye saati
+const nyUpcoming = () => Date.UTC(trD().getUTCFullYear() + 1, 0, 1) - TRMS;  // bir sonraki 1 Ocak 00:00 (TR)
+const nySeason = () => { const d = trD(), m = d.getUTCMonth(), g = d.getUTCDate(); return (m === 11 && g >= 15) || (m === 0 && g <= 7); };
+const nyBefore = () => trD().getUTCMonth() === 11;                        // yeni yıl henüz gelmedi
+const nyWishYear = () => { const d = trD(); return d.getUTCMonth() === 11 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); };
+const nyLeft = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0'); return (d ? d + ' gün ' : '') + `${p(h)}:${p(m)}:${p(x)}`; };
+const nyDate = iso => new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+const NY_TREE = '<svg class="rm rm-tree" viewBox="0 0 52 88" width="52" height="88" aria-hidden="true"><rect x="22" y="72" width="8" height="12" fill="#8d5a73"/><polygon points="26,12 8,40 44,40" fill="#3e9a5b" stroke="#2a6e41" stroke-width="2" stroke-linejoin="round"/><polygon points="26,26 4,56 48,56" fill="#48ad68" stroke="#2a6e41" stroke-width="2" stroke-linejoin="round"/><polygon points="26,40 1,74 51,74" fill="#52bd74" stroke="#2a6e41" stroke-width="2" stroke-linejoin="round"/><polygon points="26,0 29,8 38,8 31,13 34,21 26,16 18,21 21,13 14,8 23,8" fill="#ffd45e" stroke="#e0a800" stroke-width="1" transform="translate(0,-1) scale(1)"/><circle class="o" cx="22" cy="32" r="2.6" fill="#ff6b81"/><circle class="o" cx="31" cy="46" r="2.6" fill="#ffd45e"/><circle class="o" cx="16" cy="58" r="2.6" fill="#6cc6ff"/><circle class="o" cx="35" cy="62" r="2.6" fill="#ff6b81"/><circle class="o" cx="26" cy="68" r="2.6" fill="#fff"/><circle class="o" cx="24" cy="20" r="2" fill="#6cc6ff"/><rect x="2" y="74" width="14" height="12" rx="2" fill="#e5484d" stroke="#8c4862" stroke-width="1.5"/><rect x="8" y="74" width="2.4" height="12" fill="#ffd45e"/><rect x="38" y="78" width="12" height="8" rx="2" fill="#6cc6ff" stroke="#8c4862" stroke-width="1.5"/><rect x="42.8" y="78" width="2.4" height="8" fill="#fff"/></svg>';
+const nyLines = () => { const hat = curAcc().hat === 'santa', l = nyBefore() ? [`Yılbaşına ${Math.ceil((nyUpcoming() - Date.now()) / 864e5)} gün kaldı! 🎄`, 'Dilek tuttun mu? 🔐', 'Kar yağsa da yağmasa da seninle yılbaşı güzel ♥'] : ['Mutlu yıllar! 🎆', 'Yeni yıl ikimize güzel şeyler getirsin ♥'];
+  if (hat) l.push('Yılbaşı şapkam yakışmış mı? 🎅'); return l; };
+
+/* kar: sezon boyunca hafif, tüm sayfalarda; kapatılabilir */
+let snowRaf = 0, snowCv = null, snowOff = null;
+function nySnowSync() {
+  const on = nySeason() && store.get('ny_snow') !== '0' && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!on) { if (snowCv) { cancelAnimationFrame(snowRaf); snowCv.remove(); snowCv = null; if (snowOff) snowOff(); } return; }
+  if (snowCv) return;
+  snowCv = el('canvas', { id: 'ny-snow', 'aria-hidden': 'true' }); document.body.append(snowCv);
+  const c = snowCv.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2); let W = 0, H = 0, fl = [];
+  const size = () => { W = innerWidth; H = innerHeight; snowCv.width = W * d; snowCv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size); snowOff = () => removeEventListener('resize', size);
+  fl = Array.from({ length: Math.round(Math.min(70, W * H / 14000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, v: 18 + Math.random() * 30, ph: Math.random() * 6, sw: 6 + Math.random() * 14 }));
+  let last = performance.now();
+  const f = ts => { const dt = Math.min((ts - last) / 1000, .05); last = ts;
+    if (!document.hidden) { c.clearRect(0, 0, W, H);
+      for (const p of fl) { p.y += p.v * dt; p.ph += dt; p.x += Math.sin(p.ph) * p.sw * dt; if (p.y > H + 5) { p.y = -5; p.x = Math.random() * W; } if (p.x > W + 5) p.x = -5; if (p.x < -5) p.x = W + 5;
+        c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(); c.lineWidth = .8; c.strokeStyle = 'rgba(140,170,230,.55)'; c.stroke(); } }
+    snowRaf = requestAnimationFrame(f); };
+  snowRaf = requestAnimationFrame(f);
+}
+
+/* havai fişek: kalp şeklinde patlamalar da var */
+function nyFireworks(o = {}) {
+  const lb = el('div', { class: 'nyfw' }), cv = el('canvas'), xb = el('button', { class: 'nyx', type: 'button', 'aria-label': 'Kapat' }, '✕');
+  lb.append(cv, el('div', { class: 'nyt' }, el('b', {}, o.title || 'Mutlu yıllar! 🎆'), el('span', {}, o.sub || 'Seninle yeni yıl bir başka güzel ♥')), xb); document.body.append(lb);
+  const c = cv.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; cv.width = W * d; cv.height = H * d; c.scale(d, d); c.fillStyle = '#120822'; c.fillRect(0, 0, W, H);
+  const COL = ['#ff8fab', '#ffd45e', '#c9a7ee', '#7fdcc0', '#ffffff', '#ffb86b', '#6cc6ff'], dur = o.dur || 16000;
+  let rk = [], sp = [], raf = 0, last = performance.now(), t = 0, nxt = 0, dead = false;
+  const burst = (x, y) => { const col = COL[Math.floor(Math.random() * COL.length)], col2 = COL[Math.floor(Math.random() * COL.length)], heart = Math.random() < .28, n = heart ? 46 : 54 + Math.floor(Math.random() * 24), v0 = 70 + Math.random() * 110;
+    for (let i = 0; i < n; i++) { let vx, vy;
+      if (heart) { const a = i / n * 6.283, k = 5.2; vx = 16 * Math.sin(a) ** 3 * k; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k; }
+      else { const a = Math.random() * 6.283, v = v0 * (.35 + Math.random() * .65); vx = Math.cos(a) * v; vy = Math.sin(a) * v; }
+      sp.push({ x, y, vx, vy, l: 1, dl: .5 + Math.random() * .5, col: heart ? '#ff8fab' : (i % 3 ? col : col2) }); } };
+  const close = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); lb.classList.add('out'); setTimeout(() => lb.remove(), 400); };
+  const frame = ts => { if (dead) return; const dt = Math.min((ts - last) / 1000, .05); last = ts; t += dt * 1000;
+    c.fillStyle = 'rgba(18,8,34,.2)'; c.fillRect(0, 0, W, H);
+    if (t < dur - 3000 && (nxt -= dt) <= 0) { nxt = .3 + Math.random() * .5; rk.push({ x: W * (.15 + Math.random() * .7), y: H, vy: -H * (.75 + Math.random() * .35), ty: H * (.14 + Math.random() * .3) }); }
+    for (const r of rk) { r.y += r.vy * dt; c.fillStyle = '#ffe9a8'; c.fillRect(r.x - 1, r.y, 2, 8); if (r.y <= r.ty) { r.dead = true; burst(r.x, r.y); } }
+    rk = rk.filter(r => !r.dead);
+    for (const s of sp) { s.vx *= .985; s.vy = s.vy * .985 + 70 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt * s.dl; c.globalAlpha = Math.max(0, s.l); c.fillStyle = s.col; c.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); }
+    c.globalAlpha = 1; sp = sp.filter(s => s.l > 0);
+    if (t > dur) { close(); return; } raf = requestAnimationFrame(frame); };
+  xb.onclick = close; lb.addEventListener('click', e => { if (e.target === lb || e.target === cv) close(); });
+  raf = requestAnimationFrame(frame); return close;
+}
+
+/* geri sayım (son 10 sn) + gece yarısı kutlaması; uygulama sonradan açılırsa 1-2 Ocak'ta bir kez kutlar */
+let nyCD = null, nyLastT = 0, nyHid = false, nyBooted = false;
+const nyCountHide = () => { if (nyCD) { nyCD.remove(); nyCD = null; } };
+function nyCountShow(n) {
+  if (!nyCD) { nyCD = el('div', { class: 'nycd' }, el('small', {}, 'Yeni yıla'), el('b', {}), el('small', {}, 'dokun, kapat')); nyCD.onclick = () => { nyHid = true; nyCountHide(); }; document.body.append(nyCD); }
+  const b = nyCD.querySelector('b'); if (b.textContent !== String(n)) { b.textContent = n; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+}
+function nyCelebrate(year, late) {
+  store.set('ny_seen_' + year, '1'); nyCountHide();
+  nyFireworks({ title: `Mutlu yıllar! 🎆 ${year}`, sub: late ? 'Yeni yılın ilk günü, hep birlikte ♥' : 'Yeni yıl ikimize güzel şeyler getirsin ♥', dur: late ? 9000 : 16000 });
+  pets.forEach(p => { try { p.lift = 0; p.set('dance', 3.5); p.burst(8); p.say('Mutlu yıllar! 🎆', 5000); } catch (e) {} });
+}
+function nyWatch() {
+  if (!role) return;
+  const now = Date.now(), tgt = nyUpcoming(), left = tgt - now, vis = document.visibilityState === 'visible';
+  if (!nyBooted) { nyBooted = true; const d = trD(); if (d.getUTCMonth() === 0 && d.getUTCDate() <= 2 && !store.get('ny_seen_' + d.getUTCFullYear())) { store.set('ny_seen_' + d.getUTCFullYear(), '1'); setTimeout(() => nyCelebrate(d.getUTCFullYear(), true), 1500); } }
+  if (left > 11000) nyHid = false;
+  if (left > 0 && left <= 10500 && nyBefore()) { nyLastT = tgt; if (vis && !nyHid) nyCountShow(Math.ceil(left / 1000)); }
+  else if (nyLastT && now >= nyLastT) { const y = trD(nyLastT).getUTCFullYear(), age = now - nyLastT; nyLastT = 0; nyCountHide(); if (age < 90000 && vis) nyCelebrate(y, false); else if (age < 90000) store.del('ny_seen_' + y); }
+}
+
+/* yılbaşı sayfası: geri sayım, şapka, kar, havai fişek, dilek kapsülü */
+function nySheet(ctx) {
+  const live = el('div', { class: 'nybig' }), sub = el('div', { class: 'nysub' });
+  const hatB = el('button', { class: 'btn ghost', type: 'button' }), snowB = el('button', { class: 'btn ghost', type: 'button' }), fwB = el('button', { class: 'btn ghost', type: 'button' }, '🎆 Havai fişek göster');
+  const tick = () => { if (!live.isConnected) return; if (nyBefore()) { live.textContent = nyLeft(nyUpcoming() - Date.now()); sub.textContent = `${nyWishYear()} yılına kalan süre 🎆`; } else { live.textContent = `Mutlu yıllar ${trD().getUTCFullYear()}! 🎆`; sub.textContent = 'Yeni yıl ikimize güzel şeyler getirsin ♥'; } };
+  const wearing = () => curAcc().hat === 'santa';
+  const paintBtns = () => { hatB.textContent = wearing() ? '🎅 Şapkayı çıkar' : '🎅 Tavşana yılbaşı şapkası tak'; snowB.textContent = store.get('ny_snow') === '0' ? '❄️ Kar yağışını aç' : '❄️ Kar yağışını kapat'; };
+  hatB.onclick = async () => {
+    const on = !wearing(); hatB.disabled = true;
+    try {
+      if (on || curAcc().hat === 'santa') await bapi('acc', { slot: 'hat', id: on ? 'santa' : null });
+      if (on || curAcc().clip === 'snow') setBunny((await bapi('acc', { slot: 'clip', id: on ? 'snow' : null })).bunny); else setBunny((await bapi('get')).bunny);
+      const p = ctx.pet(); if (p) { p.ack = ''; p.lift = 0; p.set('dance', 2); p.burst(6); p.say(on ? 'Yılbaşı şapkam çok yakışmış! 🎅' : 'Tamam, çıkardım.', 3000); }
+      ctx.note(on ? 'Yılbaşı şapkası takıldı 🎅' : 'Şapka çıkarıldı');
+    } catch (e) { ctx.note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
+    hatB.disabled = false; paintBtns();
+  };
+  snowB.onclick = () => { store.set('ny_snow', store.get('ny_snow') === '0' ? '1' : '0'); nySnowSync(); paintBtns(); };
+  fwB.onclick = () => nyFireworks({ dur: 9000 });
+  const info = el('div'), ta = el('textarea', { class: 'nytxt', maxlength: '300', placeholder: 'Yeni yıl için dileğin… (örn. Bu yıl seninle çok yeni yerler görelim ♥)' }), sealB = el('button', { class: 'btn', type: 'button' }, 'Mühürle 🔐'), st = el('div', { class: 'status', role: 'status' });
+  const paintInfo = () => {
+    const n = (bunny && bunny.ny) || {}, pe = n.pending || { admin: 0, reader: 0 }, op = n.opened || [], kids = [];
+    if (op.length) kids.push(el('h4', { class: 'dh' }, '🎁 Açılan dilekler'), ...op.map((w, i) => el('div', { class: 'nywish', style: `--i:${i}` }, el('b', {}, `${nameOf(w.by)} · ${w.year} dileği`), el('p', {}, w.text))));
+    kids.push(el('h4', { class: 'dh' }, `🔐 ${nyWishYear()} dilekleri`),
+      el('p', { class: 'cginfo' }, 'Dileğini yaz ve mühürle. Mühürlenen dilekleri ikimiz de (sen bile) okuyamayız; bir yıl sonra, ' + (n.next_open ? nyDate(n.next_open) : '1 Ocak ' + (nyWishYear() + 1)) + ' günü birlikte açılır 🎁'),
+      el('p', { class: 'cginfo' }, `${nameOf('admin')}: ${pe.admin} dilek · ${nameOf('reader')}: ${pe.reader} dilek` + (n.next_open ? ` · açılmasına ${Math.ceil((new Date(n.next_open) - Date.now()) / 864e5)} gün` : '')));
+    info.replaceChildren(...kids);
+  };
+  let armed = 0;
+  sealB.onclick = async () => {
+    const text = ta.value.trim(); if (text.length < 2) { st.textContent = 'Önce dileğini yaz ✍️'; return; }
+    if (!armed) { armed = 1; sealB.textContent = 'Gerçekten mühürle? 🔐 (geri alınamaz)'; setTimeout(() => { armed = 0; if (!sealB.disabled) sealB.textContent = 'Mühürle 🔐'; }, 4000); return; }
+    armed = 0; sealB.disabled = true; st.textContent = '';
+    try { const r = await bapi('wish_add', { text }); setBunny(r.bunny); ta.value = ''; st.textContent = 'Dileğin mühürlendi 🔐✨ Bir yıl sonra açılacak.'; const p = ctx.pet(); if (p) { p.burst(6); p.say('Dileğin gerçek olsun! 🌠', 3200); } paintInfo(); }
+    catch (e) { st.textContent = String(e && e.message || '').includes('limit') ? 'En fazla 12 dilek mühürleyebilirsin.' : 'Şu an ulaşılamadı, biraz sonra tekrar dene.'; }
+    sealB.textContent = 'Mühürle 🔐'; sealB.disabled = false;
+  };
+  tick(); paintBtns(); paintInfo(); const iv = setInterval(() => { if (!live.isConnected) clearInterval(iv); else tick(); }, 1000);
+  return openSheet('Yılbaşı 🎄', live, sub, el('div', { class: 'nybtns' }, hatB, snowB, fwB), info, ta, sealB, st);
+}
+function nyBanner(ctx) {
+  if (!nySeason()) return '';
+  const b = el('button', { class: 'nybanner', type: 'button' }), txt = () => { if (nyBefore()) { const ms = nyUpcoming() - Date.now(); return ms < 864e5 ? `🎄 Yılbaşına son ${nyLeft(ms)}! Dilek yaz, şapka tak ›` : `🎄 Yılbaşına ${Math.ceil(ms / 864e5)} gün kaldı! Dilek yaz, şapka tak ›`; } return '🎆 Mutlu yıllar! Yeni yılın ilk günleri, dileklerini mühürle ›'; };
+  b.textContent = txt(); b.onclick = () => nySheet(ctx);
+  const iv = setInterval(() => { if (!b.isConnected) clearInterval(iv); else b.textContent = txt(); }, 1000); return b;
+}
+const nyChip = ctx => el('button', { class: 'chip', type: 'button', onclick: () => nySheet(ctx) }, nySeason() ? '🎄 Yılbaşı' : '🔐 Dilek kapsülü');
 
 function bunnyView() {
   wxRefresh(true);
@@ -2795,8 +2939,8 @@ function bunnyView() {
     const r = await petIt(8500);
     if (r === null) note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); else note('');
   };
-  box.append(head, nameSlot, stage, card, el('div', { class: 'bbtns' }, feed, love, sleepBtn, gameBtn), st, el('div', { id: 'locbox' }), kiss, info, counts,
-    el('div', { class: 'row' }, el('button', { class: 'chip', type: 'button', onclick: renameSheet }, 'Adını değiştir')),
+  box.append(head, nameSlot, stage, card, nyBanner({ note, pet: () => me.pet }), el('div', { class: 'bbtns' }, feed, love, sleepBtn, gameBtn), st, el('div', { id: 'locbox' }), kiss, info, counts,
+    el('div', { class: 'row' }, el('button', { class: 'chip', type: 'button', onclick: renameSheet }, 'Adını değiştir'), nyChip({ note, pet: () => me.pet })),
     el('p', { class: 'muted', style: 'margin:0' }, 'Yedirdiğin her yemek öpücük borcuna yazılır 💋 Parmağını üzerinde gezdirerek sevebilir, basılı tutup yatağına sürükleyerek uyutabilirsin, gardıroptan kıyafet seçebilirsin ♥ Karnı, sevgisi ve enerjisi zamanla azalır; acıkınca, sevgi isteyince ya da uykusu gelince ikimize de bildirim gider.'));
   if (!bunny) refreshBunny();
   queueMicrotask(() => { paintLoc(); locPull(); locPush(false); });
@@ -2809,6 +2953,7 @@ function bunnyView() {
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickRefresh(); });
 setInterval(tickRefresh, 45000);
+setInterval(nyWatch, 300); setInterval(nySnowSync, 60000); nySnowSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
