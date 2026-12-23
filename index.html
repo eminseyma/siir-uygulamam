@@ -1307,8 +1307,30 @@ LINES.sleepy.push('Esniyorum… aaah 🥱', 'Yatağım beni çağırıyor…', '
 LINES.hungry.push('Havuç rüyası gördüm, uyanınca yok 😭', 'Mideme hoşgeldin diyecek bir şey var mı? 🥕', 'Karnımdan müzik çıkıyor…');
 LINES.sulk.push('Bana bakmıyorsun bile…', 'Küsmedim… biraz küstüm 😤', 'Bir okşama her şeyi düzeltir.');
 
+/* tavşanın yaşı: yapıldığı günden başlar, 6 ayda bir yaş alır (Türkiye tarihiyle) */
+function ageInfo() {
+  if (!bunny || !bunny.born) return null;
+  const T = 3 * 3600e3, b = new Date(new Date(bunny.born).getTime() + T), n = new Date(Date.now() + T);
+  const bd = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()), nd = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+  const months = (n.getUTCFullYear() - b.getUTCFullYear()) * 12 + n.getUTCMonth() - b.getUTCMonth() - (n.getUTCDate() < b.getUTCDate() ? 1 : 0);
+  const age = Math.floor(months / 6), nm = (age + 1) * 6, ny = b.getUTCFullYear() + Math.floor((b.getUTCMonth() + nm) / 12), nmo = (b.getUTCMonth() + nm) % 12;
+  const next = Date.UTC(ny, nmo, Math.min(b.getUTCDate(), new Date(Date.UTC(ny, nmo + 1, 0)).getUTCDate()));
+  return { age, days: Math.floor((nd - bd) / 864e5), today: months > 0 && months % 6 === 0 && n.getUTCDate() === b.getUTCDate(), nextIn: Math.round((next - nd) / 864e5), nextDate: new Date(next).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), born: bd };
+}
+const ageLine = a => a.today ? `🎂 Bugün ${bName()}'ın doğum günü! ${a.age} yaşına girdi 🎉` : `🎂 ${a.age} yaşında · ${a.days} günlük · ${a.age + 1}. yaş günü ${a.nextIn === 1 ? 'yarın' : a.nextIn + ' gün sonra'} (${a.nextDate})`;
+let ageBusy = 0;
+function ageWatch() {
+  if (!role || ageBusy || document.visibilityState !== 'visible') return;
+  const a = ageInfo(); if (!a || !a.today || store.get('age_seen_' + a.age)) return;
+  ageBusy = 1; store.set('age_seen_' + a.age, '1');
+  setTimeout(() => { ageBusy = 0;
+    nyFireworks({ title: `🎂 ${bName()} ${a.age} yaşında!`, sub: 'Doğum günün kutlu olsun ♥', dur: 9000 });
+    pets.forEach(p => { try { p.lift = 0; p.set('dance', 3.5); p.burst(8); p.say(`${a.age} yaşına girdim! 🎂`, 5000); } catch (e) {} });
+  }, 1500);
+}
 const sayFor = mood => {
   const h = new Date().getHours();
+  { const a = ageInfo(); if (a && a.today && mood !== 'sleep' && Math.random() < .5) return pick([`Bugün doğum günüm! 🎂`, `${a.age} yaşına girdim! 🥳`, 'Bana pasta yok mu? 🍰']); if (a && a.age >= 1 && mood !== 'sleep' && Math.random() < .05) return `Ben ${a.age} yaşındayım, büyüdüm! 🐰`; }
   if (nySeason() && mood !== 'sleep' && Math.random() < .22) return pick(nyLines());
   if (mood === 'ok' || mood === 'happy') { const sl = smartLines(); if (sl.length && Math.random() < .6) return pick(sl); }
   if ((mood === 'ok' || mood === 'happy') && Math.random() < .25) return h < 11 ? 'Günaydın! ☀️' : h >= 18 ? 'İyi akşamlar 🌙 Bugün nasıldı?' : 'Bir şeyler yedin mi? 🍽️';
@@ -2610,7 +2632,8 @@ function paintBunny() {
   if (bunny.name) u.nameSlot.replaceChildren(); else if (!u.nameSlot.firstChild) u.nameSlot.append(nameCard());
   u.info.replaceChildren(
     el('div', {}, bunny.last_fed_at ? `${(FOODS[bunny.last_food] || FOODS.carrot)[2]} Son besleyen: ${nameOf(bunny.last_fed_by)} · ${rel(bunny.last_fed_at)}${FOODS[bunny.last_food] ? ' (' + FOODS[bunny.last_food][0].toLowerCase() + ')' : ''}` : '🥕 Henüz kimse beslemedi'),
-    el('div', {}, bunny.last_pet_at ? `♥ Son seven: ${nameOf(bunny.last_pet_by)} · ${rel(bunny.last_pet_at)}` : '♥ Henüz kimse sevmedi'));
+    el('div', {}, bunny.last_pet_at ? `♥ Son seven: ${nameOf(bunny.last_pet_by)} · ${rel(bunny.last_pet_at)}` : '♥ Henüz kimse sevmedi'),
+    ...(ageInfo() ? [el('div', {}, ageLine(ageInfo()))] : []));
   paintKiss(u);
   u.counts.replaceChildren(...['admin', 'reader'].map(r => el('div', { class: 'stat' }, nameOf(r) + ': ', el('b', {}, `🥕 ${bunny.feeds[r]}  ♥ ${bunny.pets[r]}`))));
 }
@@ -2967,7 +2990,7 @@ function bunnyView() {
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickRefresh(); });
 setInterval(tickRefresh, 45000);
-setInterval(nyWatch, 300); setInterval(nySnowSync, 60000); nySnowSync();
+setInterval(ageWatch, 4000); setInterval(nyWatch, 300); setInterval(nySnowSync, 60000); nySnowSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
