@@ -370,6 +370,7 @@ hr{border:0;border-top:1.5px dashed var(--line);width:100%;margin:6px 0}
 .nycd b{font-family:var(--display);font-size:9rem;line-height:1;text-shadow:0 0 30px rgba(255,143,171,.9)}.nycd b.pop{animation:nypop .9s ease-out}
 @keyframes nypop{0%{transform:scale(1.6);opacity:0}30%{opacity:1}100%{transform:scale(1)}}@keyframes nyfin{from{opacity:0}}@keyframes nytitle{from{transform:scale(.6);opacity:0}}
 .nybig{text-align:center;font-family:var(--display);font-size:2rem;color:var(--rose);margin:4px 0 2px}.nysub{text-align:center;color:var(--muted);font-weight:600;margin-bottom:10px}
+.nywl{display:block;margin:18px auto 4px;border:0;background:none;color:var(--muted,#a98896);font:inherit;font-size:.72rem;opacity:.65;padding:6px 10px;cursor:pointer}
 .nybtns{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .nytxt{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface-solid);color:var(--ink);resize:vertical;box-sizing:border-box;margin-bottom:8px}
 .nywish{background:var(--surface-solid);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;margin:8px 0;animation:nyin .5s both;animation-delay:calc(var(--i,0)*.12s)}.nywish b{display:block;font-size:.8rem;color:var(--rose)}.nywish p{margin:4px 0 0;font-family:var(--hand);font-size:1.3rem;line-height:1.25}
@@ -1186,7 +1187,7 @@ const SPR = {back:[39,70],carrot:[40,59],carrot_item:[24,33],f_angry:[46,60],f_c
 const sprUrl = n => `bunny/${n}.png`;
 /* gardırop: kıyafet sprite'ları orijinal tavşanla aynı hizada [genişlik, yükseklik, aşağı taşma] */
 const OUT = {"gingham":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]},"gingham_blue":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,58,1],"sit":[55,67,1],"sleep":[77,50,0],"sing":[39,68,1],"carrot":[40,61,2],"back":[41,70,0],"peek":[26,75,0]},"night_violet":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,67,0],"walk2":[51,68,-1],"walk3":[53,70,2],"jump":[57,58,1],"sit":[59,67,1],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[46,64,5],"back":[41,70,0],"peek":[26,75,0]},"princess_ice":{"front":[48,75,0],"walk0":[53,71,1],"walk1":[53,68,1],"walk2":[55,68,-1],"walk3":[53,70,2],"jump":[57,59,2],"sit":[61,69,3],"sleep":[77,50,0],"sing":[41,68,1],"carrot":[50,64,5],"back":[41,70,0],"peek":[26,75,0]},"strawberry_berry":{"front":[48,75,0],"walk0":[53,70,0],"walk1":[53,68,1],"walk2":[51,69,0],"walk3":[53,70,2],"jump":[57,59,2],"sit":[57,69,3],"sleep":[77,50,0],"sing":[43,68,1],"carrot":[42,62,3],"back":[41,70,0],"peek":[26,75,0]},"gardener_denim":{"front":[48,75,0],"walk0":[53,69,-1],"walk1":[53,66,-1],"walk2":[51,69,0],"walk3":[51,67,-1],"jump":[51,55,-2],"sit":[55,66,0],"back":[41,70,0],"sleep":[77,50,0],"peek":[26,75,0],"sing":[39,67,0],"carrot":[40,58,-1]}};
-const OUTFITS = [['classic', 'Klasik', 'Her zamanki tavşanımız'], ['gingham', 'Kırmızı Kareli Elbise', 'Piknik havası'], ['night', 'Gece Elbisesi', 'Yıldızlı gece'], ['princess', 'Prenses Elbisesi', 'Pembe prenses'], ['strawberry', 'Çilek Elbisesi', 'Tatlı çilekler'], ['gardener', 'Papatyalı Bahçıvan', 'Yeşil bahçıvan tulumu'], ['gingham_blue', 'Mavi Kareli Elbise', 'Serin piknik'], ['strawberry_berry', 'Yaban Mersini Elbisesi', 'Mor meyveler'], ['night_violet', 'Mor Gece Elbisesi', 'Büyülü gece'], ['gardener_denim', 'Denim Bahçıvan', 'Mavi tulum'], ['princess_ice', 'Buz Prenses Elbisesi', 'Nane prensesi']];
+const OUTFITS = [['classic', 'Klasik', 'Her zamanki tavşanımız'], ['gingham', 'Kırmızı Kareli Elbise', 'Piknik havası'], ['night', 'Gece Elbisesi', 'Yıldızlı gece'], ['princess', 'Prenses Elbisesi', 'Pembe prenses'], ['strawberry', 'Çilek Elbisesi', 'Tatlı çilekler'], ['gardener', 'Papatyalı Bahçıvan', 'Yeşil bahçıvan tulumu'], ['gingham_blue', 'Mavi Kareli Elbise', 'Serin piknik'], ['strawberry_berry', 'Yaban Mersini Elbisesi', 'Mor meyveler'], ['night_violet', 'Mor Gece Elbisesi', 'Büyülü gece'], ['gardener_denim', 'Denim Bahçıvan', 'Mavi tulum'], ['princess_ice', 'Buz Prenses Elbisesi', 'Nane prensesi'], ['xmas', 'Yılbaşı Elbisesi 🎄', 'Kar taneli kırmızı elbise']];
 /* ---- Aksesuarlar (şapka + toka): kıyafetten bağımsız, her pozda kafaya oturur ---- */
 const ACCS = { hat: [['party', 'Parti Şapkası'], ['flower', 'Çiçek'], ['straw', 'Hasır Şapka'], ['crown', 'Mini Taç'], ['top', 'Silindir Şapka'], ['santa', 'Yılbaşı Şapkası 🎅']],
   clip: [['heart', 'Kalp Toka'], ['star', 'Yıldız Toka'], ['daisy', 'Papatya Toka'], ['bowblue', 'Mavi Fiyonk'], ['snow', 'Kar Tanesi ❄️']] };
@@ -1197,9 +1198,9 @@ const ACC_AN = {"front":[24,30,0,32,15,10],"back":[22,28,0,28,14,10],"sit":[37,2
 /* fiyonk rengi: tavşanın kendi pembe fiyonku, çizimdeki fiyonk pikselleri üstüne renk filtresiyle boyanır */
 const BOWS = [['pink', 'Pembe', '#f39fb1', ''], ['blue', 'Mavi', '#6cc6ff', 'hue-rotate(220deg)'], ['purple', 'Mor', '#a98bff', 'hue-rotate(290deg)'], ['yellow', 'Sarı', '#ffd45e', 'hue-rotate(65deg) brightness(1.08)'],
   ['green', 'Yeşil', '#7fdc9a', 'hue-rotate(150deg)'], ['red', 'Kırmızı', '#e5484d', 'hue-rotate(12deg) saturate(1.5) brightness(.88)'], ['white', 'Beyaz', '#ffffff', 'saturate(.12) brightness(1.12)'], ['black', 'Siyah', '#3a3445', 'grayscale(1) brightness(.4)']];
-const curAcc = () => (bunny && bunny.acc) || {};
+const curAcc = () => { const a = (bunny && bunny.acc) || {}; if (nySeason()) return a; const o = { ...a }; if (o.hat === 'santa') delete o.hat; if (o.clip === 'snow') delete o.clip; return o; };
 const accUrl = (slot, id) => `bunny/acc/${slot}_${id}.png`;
-const curOutfit = () => (bunny && OUT[bunny.outfit]) ? bunny.outfit : 'classic';
+const curOutfit = () => (bunny && OUT[bunny.outfit] && (bunny.outfit !== 'xmas' || nySeason())) ? bunny.outfit : 'classic';
 const bodyKey = (o, n) => (o !== 'classic' && OUT[o] && OUT[o][n]) ? o : 'classic';
 const bodyUrl = (o, n) => bodyKey(o, n) === 'classic' ? sprUrl(n) : `bunny/o_${o}/${n}.png`;
 const FLIPS = new Set(['walk0', 'walk1', 'walk2', 'walk3', 'jump', 'sit', 'peek']); /* sağa bakan çizimler */
@@ -1253,7 +1254,8 @@ const FOOD_SAY = { carrot: 'Havuç en sevdiğim! 🥕', lettuce: 'Çıtır çıt
 const DANCE = ['front', 'sing', 'back', 'sing'];
 /* ---- Zeki tavşan: bildiklerinden konuşur (kim besledi, borç, buluşma, mesafe, pil, hava, düello, saat) ---- */
 const FOOD_LBL = { carrot: 'havuç', lettuce: 'marul', apple: 'elma', broccoli: 'brokoli', cucumber: 'salatalık', hay: 'kuru ot', strawberry: 'çilek' };
-const OUTFIT_SAY = { gingham: 'kareli elbisem', night: 'gece elbisem', princess: 'prenses elbisem', strawberry: 'çilekli elbisem', gardener: 'bahçıvan tulumum', gingham_blue: 'mavi kareli elbisem', strawberry_berry: 'yaban mersinli elbisem', night_violet: 'mor gece elbisem', gardener_denim: 'denim tulumum', princess_ice: 'buz prenses elbisem' };
+OUT.xmas = OUT.strawberry;
+const OUTFIT_SAY = { xmas: 'yılbaşı elbisem', gingham: 'kareli elbisem', night: 'gece elbisem', princess: 'prenses elbisem', strawberry: 'çilekli elbisem', gardener: 'bahçıvan tulumum', gingham_blue: 'mavi kareli elbisem', strawberry_berry: 'yaban mersinli elbisem', night_violet: 'mor gece elbisem', gardener_denim: 'denim tulumum', princess_ice: 'buz prenses elbisem' };
 const relL = d => rel(d).replace(' sa ', ' saat ').replace(' dk ', ' dakika ');
 function smartLines() {
   const B = bunny; if (!B || !role) return [];
@@ -2704,7 +2706,9 @@ function roomBuild(stage, o) {
 const TRMS = 3 * 3600e3;
 const trD = (t = Date.now()) => new Date(t + TRMS);                       // getUTC* = Türkiye saati
 const nyUpcoming = () => Date.UTC(trD().getUTCFullYear() + 1, 0, 1) - TRMS;  // bir sonraki 1 Ocak 00:00 (TR)
-const nySeason = () => { const d = trD(), m = d.getUTCMonth(), g = d.getUTCDate(); return (m === 11 && g >= 15) || (m === 0 && g <= 7); };
+/* Yılbaşı penceresi (TR): 30 Aralık – 2 Ocak = süsler, düğmeler, kıyafet, dilek kapsülü. Kar: 29 Aralık – 10 Ocak. Sonra hepsi kendiliğinden gider. */
+const nySeason = () => { const d = trD(), m = d.getUTCMonth(), g = d.getUTCDate(); return (m === 11 && g >= 30) || (m === 0 && g <= 2); };
+const nySnowSeason = () => { const d = trD(), m = d.getUTCMonth(), g = d.getUTCDate(); return (m === 11 && g >= 29) || (m === 0 && g <= 10); };
 const nyBefore = () => trD().getUTCMonth() === 11;                        // yeni yıl henüz gelmedi
 const nyWishYear = () => { const d = trD(); return d.getUTCMonth() === 11 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); };
 const nyLeft = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0'); return (d ? d + ' gün ' : '') + `${p(h)}:${p(m)}:${p(x)}`; };
@@ -2716,7 +2720,7 @@ const nyLines = () => { const hat = curAcc().hat === 'santa', l = nyBefore() ? [
 /* kar: sezon boyunca hafif, tüm sayfalarda; kapatılabilir */
 let snowRaf = 0, snowCv = null, snowOff = null;
 function nySnowSync() {
-  const on = nySeason() && store.get('ny_snow') !== '0' && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const on = nySnowSeason() && store.get('ny_snow') !== '0' && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!on) { if (snowCv) { cancelAnimationFrame(snowRaf); snowCv.remove(); snowCv = null; if (snowOff) snowOff(); } return; }
   if (snowCv) return;
   snowCv = el('canvas', { id: 'ny-snow', 'aria-hidden': 'true' }); document.body.append(snowCv);
@@ -2775,7 +2779,7 @@ function nyWatch() {
   const now = Date.now(), tgt = nyUpcoming(), left = tgt - now, vis = document.visibilityState === 'visible';
   if (!nyBooted) { nyBooted = true; const d = trD(); if (d.getUTCMonth() === 0 && d.getUTCDate() <= 2 && !store.get('ny_seen_' + d.getUTCFullYear())) { store.set('ny_seen_' + d.getUTCFullYear(), '1'); setTimeout(() => nyCelebrate(d.getUTCFullYear(), true), 1500); } }
   if (left > 11000) nyHid = false;
-  if (left > 0 && left <= 10500 && nyBefore()) { nyLastT = tgt; if (vis && !nyHid) nyCountShow(Math.ceil(left / 1000)); }
+  if (left > 0 && left <= 10500 && nyBefore() && nySeason()) { nyLastT = tgt; if (vis && !nyHid) nyCountShow(Math.ceil(left / 1000)); }
   else if (nyLastT && now >= nyLastT) { const y = trD(nyLastT).getUTCFullYear(), age = now - nyLastT; nyLastT = 0; nyCountHide(); if (age < 90000 && vis) nyCelebrate(y, false); else if (age < 90000) store.del('ny_seen_' + y); }
 }
 
@@ -2784,20 +2788,26 @@ function nySheet(ctx) {
   const live = el('div', { class: 'nybig' }), sub = el('div', { class: 'nysub' });
   const hatB = el('button', { class: 'btn ghost', type: 'button' }), snowB = el('button', { class: 'btn ghost', type: 'button' }), fwB = el('button', { class: 'btn ghost', type: 'button' }, '🎆 Havai fişek göster');
   const tick = () => { if (!live.isConnected) return; if (nyBefore()) { live.textContent = nyLeft(nyUpcoming() - Date.now()); sub.textContent = `${nyWishYear()} yılına kalan süre 🎆`; } else { live.textContent = `Mutlu yıllar ${trD().getUTCFullYear()}! 🎆`; sub.textContent = 'Yeni yıl ikimize güzel şeyler getirsin ♥'; } };
-  const wearing = () => curAcc().hat === 'santa';
-  const paintBtns = () => { hatB.textContent = wearing() ? '🎅 Şapkayı çıkar' : '🎅 Tavşana yılbaşı şapkası tak'; snowB.textContent = store.get('ny_snow') === '0' ? '❄️ Kar yağışını aç' : '❄️ Kar yağışını kapat'; };
+  const wearing = () => curOutfit() === 'xmas';
+  const paintBtns = () => { hatB.textContent = wearing() ? '🎅 Yılbaşı kıyafetini çıkar' : '🎅 Tavşana yılbaşı kıyafeti giydir'; snowB.textContent = store.get('ny_snow') === '0' ? '❄️ Kar yağışını aç' : '❄️ Kar yağışını kapat'; };
   hatB.onclick = async () => {
     const on = !wearing(); hatB.disabled = true;
     try {
-      if (on || curAcc().hat === 'santa') await bapi('acc', { slot: 'hat', id: on ? 'santa' : null });
-      if (on || curAcc().clip === 'snow') setBunny((await bapi('acc', { slot: 'clip', id: on ? 'snow' : null })).bunny); else setBunny((await bapi('get')).bunny);
-      const p = ctx.pet(); if (p) { p.ack = ''; p.lift = 0; p.set('dance', 2); p.burst(6); p.say(on ? 'Yılbaşı şapkam çok yakışmış! 🎅' : 'Tamam, çıkardım.', 3000); }
-      ctx.note(on ? 'Yılbaşı şapkası takıldı 🎅' : 'Şapka çıkarıldı');
+      await bapi('outfit', { id: on ? 'xmas' : 'classic' });
+      await bapi('acc', { slot: 'hat', id: on ? 'santa' : null });
+      setBunny((await bapi('acc', { slot: 'clip', id: on ? 'snow' : null })).bunny);
+      const p = ctx.pet(); if (p) { p.ack = ''; p.lift = 0; p.set('dance', 2); p.burst(6); p.say(on ? 'Yılbaşı kıyafetim çok yakışmış! 🎅' : 'Tamam, çıkardım.', 3000); }
+      ctx.note(on ? 'Yılbaşı kıyafeti giydirildi 🎅' : 'Klasik haline döndü 🐰');
     } catch (e) { ctx.note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
     hatB.disabled = false; paintBtns();
   };
   snowB.onclick = () => { store.set('ny_snow', store.get('ny_snow') === '0' ? '1' : '0'); nySnowSync(); paintBtns(); };
   fwB.onclick = () => nyFireworks({ dur: 9000 });
+  tick(); paintBtns(); const iv = setInterval(() => { if (!live.isConnected) clearInterval(iv); else tick(); }, 1000);
+  return openSheet('Yılbaşı 🎄', live, sub, el('div', { class: 'nybtns' }, hatB, snowB, fwB));
+}
+/* dilek kapsülü: sayfanın en altındaki küçük bağlantıdan açılır */
+function nyWishSheet(ctx) {
   const info = el('div'), ta = el('textarea', { class: 'nytxt', maxlength: '300', placeholder: 'Yeni yıl için dileğin… (örn. Bu yıl seninle çok yeni yerler görelim ♥)' }), sealB = el('button', { class: 'btn', type: 'button' }, 'Mühürle 🔐'), st = el('div', { class: 'status', role: 'status' });
   const paintInfo = () => {
     const n = (bunny && bunny.ny) || {}, pe = n.pending || { admin: 0, reader: 0 }, op = n.opened || [], kids = [];
@@ -2816,16 +2826,17 @@ function nySheet(ctx) {
     catch (e) { st.textContent = String(e && e.message || '').includes('limit') ? 'En fazla 12 dilek mühürleyebilirsin.' : 'Şu an ulaşılamadı, biraz sonra tekrar dene.'; }
     sealB.textContent = 'Mühürle 🔐'; sealB.disabled = false;
   };
-  tick(); paintBtns(); paintInfo(); const iv = setInterval(() => { if (!live.isConnected) clearInterval(iv); else tick(); }, 1000);
-  return openSheet('Yılbaşı 🎄', live, sub, el('div', { class: 'nybtns' }, hatB, snowB, fwB), info, ta, sealB, st);
+  paintInfo();
+  return openSheet('Dilek kapsülü 🔐', info, ta, sealB, st);
 }
 function nyBanner(ctx) {
   if (!nySeason()) return '';
-  const b = el('button', { class: 'nybanner', type: 'button' }), txt = () => { if (nyBefore()) { const ms = nyUpcoming() - Date.now(); return ms < 864e5 ? `🎄 Yılbaşına son ${nyLeft(ms)}! Dilek yaz, şapka tak ›` : `🎄 Yılbaşına ${Math.ceil(ms / 864e5)} gün kaldı! Dilek yaz, şapka tak ›`; } return '🎆 Mutlu yıllar! Yeni yılın ilk günleri, dileklerini mühürle ›'; };
+  const b = el('button', { class: 'nybanner', type: 'button' }), txt = () => { if (nyBefore()) { const ms = nyUpcoming() - Date.now(); return ms < 864e5 ? `🎄 Yılbaşına son ${nyLeft(ms)}! Kıyafetini giydir ›` : `🎄 Yılbaşına ${Math.ceil(ms / 864e5)} gün kaldı! Kıyafetini giydir ›`; } return '🎆 Mutlu yıllar! Yılbaşı kıyafetin hâlâ gardırobunda ›'; };
   b.textContent = txt(); b.onclick = () => nySheet(ctx);
   const iv = setInterval(() => { if (!b.isConnected) clearInterval(iv); else b.textContent = txt(); }, 1000); return b;
 }
-const nyChip = ctx => el('button', { class: 'chip', type: 'button', onclick: () => nySheet(ctx) }, nySeason() ? '🎄 Yılbaşı' : '🔐 Dilek kapsülü');
+/* sayfanın en altında, göze batmayan küçük bağlantı (sadece yılbaşı penceresinde) */
+const nyWishLink = ctx => nySeason() ? el('button', { class: 'nywl', type: 'button', onclick: () => nyWishSheet(ctx) }, '🔐 dilek kapsülü') : '';
 
 function bunnyView() {
   wxRefresh(true);
@@ -2870,7 +2881,9 @@ function bunnyView() {
     let close;
     const cur = curOutfit();
     const pgw = progOf(), need = id => (pgw && pgw.outfit_lvl[id]) || 1, team = pgw ? pgw.team : 99;
-    const grid = el('div', { class: 'wd-grid' }, ...OUTFITS.map(([id, name, sub]) => el('button', { class: 'wd-item' + (need(id) > team ? ' locked' : ''), type: 'button', 'aria-pressed': String(id === cur), onclick: async () => {
+    const seasonLk = id => id === 'xmas' && !nySeason();
+    const grid = el('div', { class: 'wd-grid' }, ...OUTFITS.map(([id, name, sub]) => el('button', { class: 'wd-item' + (need(id) > team || seasonLk(id) ? ' locked' : ''), type: 'button', 'aria-pressed': String(id === cur), onclick: async () => {
+      if (seasonLk(id)) { note('Yılbaşı elbisesi sadece yılbaşında (30 Aralık – 2 Ocak) açılır 🔒'); return; }
       if (need(id) > team) { note(`${name} Yuvamız Sv.${need(id)} olunca açılır 🔒 (şu an Sv.${team}, oyun oynayıp XP kazan)`); return; }
       if (id === curOutfit()) { close(); return; }
       close();
@@ -2881,13 +2894,13 @@ function bunnyView() {
         note(id === 'classic' ? 'Klasik haline döndü 🐰' : `${name} giydirildi ✨`);
       } catch (e) { note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); }
     } },
-      el('span', { class: 'wd-pic' }, el('img', { src: bodyUrl(id, 'front'), alt: '' })), name, el('small', {}, need(id) > team ? `🔒 Yuvamız Sv.${need(id)}` : sub))));
+      el('span', { class: 'wd-pic' }, el('img', { src: bodyUrl(id, 'front'), alt: '' })), name, el('small', {}, seasonLk(id) ? '🔒 Sadece yılbaşında' : need(id) > team ? `🔒 Yuvamız Sv.${need(id)}` : sub))));
     const ac = curAcc(), nedA = id => (pgw && pgw.acc_lvl && pgw.acc_lvl[id]) || 1;
     const accSec = (slot, title) => el('div', {}, el('h4', { class: 'dh' }, title), el('div', { class: 'wd-grid acc' },
       el('button', { class: 'wd-item', type: 'button', 'aria-pressed': String(!ac[slot]), onclick: () => setAcc(slot, null, 'Yok') }, el('span', { class: 'wd-pic' }, '🚫'), 'Çıkar', el('small', {}, 'Takma')),
-      ...ACCS[slot].map(([id, name]) => { const lk = nedA(slot + '_' + id) > team;
-        return el('button', { class: 'wd-item' + (lk ? ' locked' : ''), type: 'button', 'aria-pressed': String(ac[slot] === id), onclick: () => { if (lk) { note(`${name} Yuvamız Sv.${nedA(slot + '_' + id)} olunca açılır 🔒`); return; } setAcc(slot, id, name); } },
-          el('span', { class: 'wd-pic' }, el('img', { class: 'acc-ic', src: accUrl(slot, id), alt: '' })), name, el('small', {}, lk ? `🔒 Yuvamız Sv.${nedA(slot + '_' + id)}` : '')); })));
+      ...ACCS[slot].map(([id, name]) => { const ns = (slot === 'hat' && id === 'santa') || (slot === 'clip' && id === 'snow') ? !nySeason() : false, lk = ns || nedA(slot + '_' + id) > team;
+        return el('button', { class: 'wd-item' + (lk ? ' locked' : ''), type: 'button', 'aria-pressed': String(ac[slot] === id), onclick: () => { if (ns) { note(`${name} sadece yılbaşında (30 Aralık – 2 Ocak) açılır 🔒`); return; } if (lk) { note(`${name} Yuvamız Sv.${nedA(slot + '_' + id)} olunca açılır 🔒`); return; } setAcc(slot, id, name); } },
+          el('span', { class: 'wd-pic' }, el('img', { class: 'acc-ic', src: accUrl(slot, id), alt: '' })), name, el('small', {}, ns ? '🔒 Sadece yılbaşında' : lk ? `🔒 Yuvamız Sv.${nedA(slot + '_' + id)}` : '')); })));
     const setAcc = async (slot, id, name) => {
       close();
       try { setBunny((await bapi('acc', { slot, id })).bunny); const p = me.pet; if (p) { p.ack = ''; p.set('dance', 1.8); p.burst(5); p.say(id ? 'Çok yakıştı mı? ✨' : 'Tamam, çıkardım.', 2600); } note(id ? `${name} takıldı ✨` : 'Çıkarıldı'); }
@@ -2940,8 +2953,9 @@ function bunnyView() {
     if (r === null) note('Şu an ulaşılamadı, biraz sonra tekrar dene.', true); else note('');
   };
   box.append(head, nameSlot, stage, card, nyBanner({ note, pet: () => me.pet }), el('div', { class: 'bbtns' }, feed, love, sleepBtn, gameBtn), st, el('div', { id: 'locbox' }), kiss, info, counts,
-    el('div', { class: 'row' }, el('button', { class: 'chip', type: 'button', onclick: renameSheet }, 'Adını değiştir'), nyChip({ note, pet: () => me.pet })),
-    el('p', { class: 'muted', style: 'margin:0' }, 'Yedirdiğin her yemek öpücük borcuna yazılır 💋 Parmağını üzerinde gezdirerek sevebilir, basılı tutup yatağına sürükleyerek uyutabilirsin, gardıroptan kıyafet seçebilirsin ♥ Karnı, sevgisi ve enerjisi zamanla azalır; acıkınca, sevgi isteyince ya da uykusu gelince ikimize de bildirim gider.'));
+    el('div', { class: 'row' }, el('button', { class: 'chip', type: 'button', onclick: renameSheet }, 'Adını değiştir')),
+    el('p', { class: 'muted', style: 'margin:0' }, 'Yedirdiğin her yemek öpücük borcuna yazılır 💋 Parmağını üzerinde gezdirerek sevebilir, basılı tutup yatağına sürükleyerek uyutabilirsin, gardıroptan kıyafet seçebilirsin ♥ Karnı, sevgisi ve enerjisi zamanla azalır; acıkınca, sevgi isteyince ya da uykusu gelince ikimize de bildirim gider.'),
+    nyWishLink({ note, pet: () => me.pet }));
   if (!bunny) refreshBunny();
   queueMicrotask(() => { paintLoc(); locPull(); locPush(false); });
   me.roomUpd = roomBuild(stage, { feed: () => feed.onclick(), game: () => gameBtn.onclick(), calendar: () => meetSheet() });
